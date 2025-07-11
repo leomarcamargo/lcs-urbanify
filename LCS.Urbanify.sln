@@ -1,0 +1,61 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36221.1
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LCS.Urbanify.AppHost", "src\LCS.Urbanify.AppHost\LCS.Urbanify.AppHost.csproj", "{1DD6FB9B-005B-4552-9DD6-B5E248E121E6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LCS.Urbanify.ServiceDefaults", "src\LCS.Urbanify.ServiceDefaults\LCS.Urbanify.ServiceDefaults.csproj", "{2E5D5585-7738-44F7-A703-EF180510D692}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LCS.Urbanify.Rides.API", "src\LCS.Urbanify.Rides.API\LCS.Urbanify.Rides.API.csproj", "{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LCS.Urbanify.Vehicles.API", "src\LCS.Urbanify.Vehicles.API\LCS.Urbanify.Vehicles.API.csproj", "{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "APIs", "APIs", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "AppHost", "AppHost", "{679F93E9-7B35-46C5-8289-FCD8BCB16588}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Core", "Core", "{09C73DFC-AF38-4D30-BA05-95FC0186A2D2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LCS.Urbanify.Core.LIB", "src\LCS.Urbanify.Core.LIB\LCS.Urbanify.Core.LIB.csproj", "{87711868-C0D8-449D-BEA2-B7FCE52FC014}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1DD6FB9B-005B-4552-9DD6-B5E248E121E6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1DD6FB9B-005B-4552-9DD6-B5E248E121E6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1DD6FB9B-005B-4552-9DD6-B5E248E121E6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1DD6FB9B-005B-4552-9DD6-B5E248E121E6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2E5D5585-7738-44F7-A703-EF180510D692}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E5D5585-7738-44F7-A703-EF180510D692}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E5D5585-7738-44F7-A703-EF180510D692}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E5D5585-7738-44F7-A703-EF180510D692}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{87711868-C0D8-449D-BEA2-B7FCE52FC014}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{87711868-C0D8-449D-BEA2-B7FCE52FC014}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{87711868-C0D8-449D-BEA2-B7FCE52FC014}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{87711868-C0D8-449D-BEA2-B7FCE52FC014}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1DD6FB9B-005B-4552-9DD6-B5E248E121E6} = {679F93E9-7B35-46C5-8289-FCD8BCB16588}
+		{2E5D5585-7738-44F7-A703-EF180510D692} = {09C73DFC-AF38-4D30-BA05-95FC0186A2D2}
+		{03BB1DD6-6AC0-36F9-56BD-9B19D4DE4693} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{1ECEDE35-B12C-95CB-F409-2ECFF4ADAACB} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{87711868-C0D8-449D-BEA2-B7FCE52FC014} = {09C73DFC-AF38-4D30-BA05-95FC0186A2D2}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {913CFE1E-EC1E-4BA9-8DB7-A02E9A6D69EF}
+	EndGlobalSection
+EndGlobal
