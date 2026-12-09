@@ -996,3 +996,8 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+
+# Rotamo: local-only files
+.claude/settings.local.json
+CLAUDE.local.md
+deploy/compose/.env

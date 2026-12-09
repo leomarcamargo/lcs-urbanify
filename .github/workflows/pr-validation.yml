@@ -1,0 +1,84 @@
+name: pr-validation
+
+on:
+  pull_request:
+    branches: [main]
+    # "edited" re-runs the title check when the pull request title changes.
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+jobs:
+  pr-validation:
+    name: pr-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # The squash merge uses the pull request title as the commit message on main,
+      # so it must follow the convention in CONTRIBUTING.md.
+      - name: Check pull request title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|refactor|perf|test|docs|build|ci|chore'
+          scopes='platform|building-blocks|fleet|rides|accounts|billing|payments|notifications|gateway|backoffice|messaging|integrations|simulator|ci|ai|docs'
+          pattern="^($types)\(($scopes)\)!?: [a-z0-9].*[^. ] \(#[0-9]+\)$"
+
+          echo "Title: $PR_TITLE"
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo "::error title=Invalid pull request title::Expected '<type>(<scope>): <summary> (#<issue>)', lowercase summary without a trailing period. See CONTRIBUTING.md."
+            exit 1
+          fi
+          if (( ${#PR_TITLE} > 72 )); then
+            echo "::error title=Pull request title too long::The title has ${#PR_TITLE} characters; the limit is 72."
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # Only Rotamo.slnx is validated; the legacy src/LCS.Urbanify.* projects stay out until #7 migrates them.
+      - name: Restore
+        run: dotnet restore Rotamo.slnx
+
+      - name: Build
+        run: dotnet build Rotamo.slnx --no-restore --configuration Release
+
+      # dotnet test (Microsoft Testing Platform) fails on a solution without projects
+      # ("The solution configuration is invalid"), so the step only runs once Rotamo.slnx has projects.
+      - name: Test
+        run: |
+          if grep -q '<Project ' Rotamo.slnx; then
+            dotnet test --solution Rotamo.slnx --no-build --configuration Release
+          else
+            echo "::notice title=Tests skipped::Rotamo.slnx has no projects yet."
+          fi
+
+      - name: Check formatting
+        run: dotnet format Rotamo.slnx --verify-no-changes --no-restore
