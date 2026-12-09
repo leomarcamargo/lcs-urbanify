@@ -1,2 +1,6 @@
 <Solution>
+  <Folder Name="/Platform/">
+    <Project Path="src/Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
+    <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+  </Folder>
 </Solution>

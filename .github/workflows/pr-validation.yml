@@ -70,14 +70,15 @@ jobs:
       - name: Build
         run: dotnet build Rotamo.slnx --no-restore --configuration Release
 
-      # dotnet test (Microsoft Testing Platform) fails on a solution without projects
-      # ("The solution configuration is invalid"), so the step only runs once Rotamo.slnx has projects.
+      # dotnet test (Microsoft Testing Platform) fails on a solution without test projects
+      # ("No test projects were found"), so the step only runs once Rotamo.slnx has one.
+      # Test projects follow the *Tests.csproj naming convention (Rotamo.<Area>.Tests, Rotamo.EndToEndTests...).
       - name: Test
         run: |
-          if grep -q '<Project ' Rotamo.slnx; then
+          if grep -q 'Tests\.csproj"' Rotamo.slnx; then
             dotnet test --solution Rotamo.slnx --no-build --configuration Release
           else
-            echo "::notice title=Tests skipped::Rotamo.slnx has no projects yet."
+            echo "::notice title=Tests skipped::Rotamo.slnx has no test projects yet."
           fi
 
       - name: Check formatting
