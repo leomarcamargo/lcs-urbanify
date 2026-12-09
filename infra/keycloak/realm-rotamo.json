@@ -1,0 +1,53 @@
+{
+  "realm": "rotamo",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "rider", "description": "Person who rents vehicles." },
+      { "name": "fleet-operator", "description": "Operator who manages the fleet in the backoffice." },
+      { "name": "admin", "description": "Administrator of the platform." }
+    ]
+  },
+  "users": [
+    {
+      "username": "rider@demo",
+      "email": "rider@demo.rotamo.local",
+      "firstName": "Demo",
+      "lastName": "Rider",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [ { "type": "password", "value": "Rider#Dev1", "temporary": false } ],
+      "realmRoles": [ "rider" ]
+    },
+    {
+      "username": "operator@demo",
+      "email": "operator@demo.rotamo.local",
+      "firstName": "Demo",
+      "lastName": "Operator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [ { "type": "password", "value": "Operator#Dev1", "temporary": false } ],
+      "realmRoles": [ "fleet-operator" ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "rotamo-test",
+      "name": "Rotamo test client",
+      "description": "Development-only client for the client credentials flow. Replaced by per-service clients in stage 2.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "rotamo-test-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ]
+}

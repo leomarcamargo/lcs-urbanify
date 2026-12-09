@@ -1,2 +1,5 @@
 # Store text files with LF in the repository; Git converts them to the platform's line ending on checkout.
 * text=auto
+
+# Scripts copied into Linux containers must keep LF even when checked out on Windows.
+*.sh text eol=lf
