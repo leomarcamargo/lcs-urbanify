@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Storage.Blobs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rotamo.Infrastructure.Core\Rotamo.Infrastructure.Core.csproj" />
+  </ItemGroup>
+
+</Project>
