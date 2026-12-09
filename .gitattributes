@@ -1,0 +1,2 @@
+# Store text files with LF in the repository; Git converts them to the platform's line ending on checkout.
+* text=auto
