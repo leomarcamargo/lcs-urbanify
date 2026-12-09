@@ -41,4 +41,30 @@ builder.AddAzureStorage("storage")
 // adds its /readyz health check.
 builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
 
+// Identity and secrets run from project images (infra/keycloak and infra/openbao) and keep no data: the realm and the
+// seed are baked into the images, so every start is identical and needs no manual step.
+//
+// KC_HOSTNAME fixes the public issuer, while the backchannel stays dynamic so services in containers can reach
+// Keycloak by its internal address. The management endpoint (host port 19000) serves the health checks.
+var keycloakAdminUser = builder.AddParameter("keycloak-admin-user", secret: true);
+var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
+
+builder.AddDockerfile("keycloak", "../../../infra/keycloak")
+    .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
+    .WithHttpEndpoint(port: 19000, targetPort: 9000, name: "management")
+    .WithArgs("start-dev", "--import-realm")
+    .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdminUser)
+    .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
+    .WithEnvironment("KC_HEALTH_ENABLED", "true")
+    .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
+    .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
+    .WithHttpHealthCheck("/health/ready", endpointName: "management");
+
+var openBaoRootToken = builder.AddParameter("openbao-root-token", secret: true);
+
+builder.AddDockerfile("openbao", "../../../infra/openbao")
+    .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
+    .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
+    .WithHttpHealthCheck("/v1/sys/health");
+
 await builder.Build().RunAsync().ConfigureAwait(false);

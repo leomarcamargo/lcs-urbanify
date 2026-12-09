@@ -1,0 +1,59 @@
+# Local development
+
+> Minimal version created with the identity and secrets images (#4). Story #12 expands it with prerequisites,
+> profiles and the Compose workflow.
+
+## Development credentials
+
+Everything below is for local development only. None of it is a real secret, and none of it works outside a
+developer machine.
+
+### AppHost parameters
+
+The AppHost reads its secret parameters from user secrets (`Parameters:<name>`). The dashboard prompts for any value
+that is missing. Suggested development values:
+
+| Parameter | Suggested value |
+|---|---|
+| `keycloak-admin-user` | `admin` |
+| `keycloak-admin-password` | `Admin#Dev1` |
+| `openbao-root-token` | `rotamo-dev-root-token` |
+
+```powershell
+dotnet user-secrets set Parameters:keycloak-admin-user admin --project src/Platform/Rotamo.AppHost
+dotnet user-secrets set Parameters:keycloak-admin-password 'Admin#Dev1' --project src/Platform/Rotamo.AppHost
+dotnet user-secrets set Parameters:openbao-root-token rotamo-dev-root-token --project src/Platform/Rotamo.AppHost
+```
+
+### Keycloak realm `rotamo`
+
+Admin console: <http://localhost:18080> (user and password from the parameters above, realm `master`).
+
+| User | Password | Role |
+|---|---|---|
+| `rider@demo` | `Rider#Dev1` | `rider` |
+| `operator@demo` | `Operator#Dev1` | `fleet-operator` |
+
+| Client | Secret | Flow |
+|---|---|---|
+| `rotamo-test` | `rotamo-test-dev-secret` | client credentials |
+
+Get a token with the test client:
+
+```powershell
+curl -X POST http://localhost:18080/realms/rotamo/protocol/openid-connect/token `
+  -d grant_type=client_credentials -d client_id=rotamo-test -d client_secret=rotamo-test-dev-secret
+```
+
+The realm is imported from `infra/keycloak/realm-rotamo.json` on every start and Keycloak keeps no volume, so changes
+made in the console are lost on restart. Edit the JSON file instead. Stage 2 replaces this minimal realm.
+
+### OpenBao
+
+UI and API: <http://localhost:8200>, logging in with the `openbao-root-token` value. The server runs in dev mode
+(in-memory, unsealed) and `infra/openbao/seed.sh` runs on every start. It enables KV v2 at `secret/`, writes the
+policy and AppRole `rotamo-sample`, and stores a fictitious secret:
+
+```powershell
+curl -H "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example
+```
