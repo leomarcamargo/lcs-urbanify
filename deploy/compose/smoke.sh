@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Smoke test of the generated Compose file: builds the images, starts everything, checks the realm, the services and the
+# OpenBao seed, and removes what it started. It runs as its own Compose project ("rotamo-smoke") with the values of
+# .env.example, so it never touches the .env file or the volumes of your "docker compose up".
+#
+# Needs Docker, the .NET SDK, curl and the host ports of the local platform free (stop "aspire run" and its containers).
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+env_file=deploy/compose/.env.example
+compose=(docker compose --project-name rotamo-smoke --file deploy/compose/docker-compose.yaml --env-file "$env_file")
+
+setting() {
+  grep "^$1=" "$env_file" | cut -d= -f2- | tr -d '\r'
+}
+
+assert_equal() {
+  if [[ "$2" != "$3" ]]; then
+    echo "$1: expected '$2', got '$3'." >&2
+    exit 1
+  fi
+  echo "ok  $1"
+}
+
+cleanup() {
+  status=$?
+  if ((status != 0)); then
+    "${compose[@]}" ps --all || true
+    "${compose[@]}" logs --tail 50 || true
+  fi
+  "${compose[@]}" down --volumes --remove-orphans
+}
+
+# A name that docker-compose.yaml uses and .env.example lacks would silently become an empty value.
+warnings=$("${compose[@]}" config --quiet 2>&1)
+if [[ "$warnings" == *"variable is not set"* ]]; then
+  printf 'docker-compose.yaml and .env.example do not match:\n%s\n' "$warnings" >&2
+  exit 1
+fi
+
+# Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
+for project in src/Platform/Rotamo.Setup src/Services/Fleet/src/Rotamo.Fleet.API src/Services/Rides/src/Rotamo.Rides.API; do
+  dotnet publish "$project" --configuration Release -t:PublishContainer -p:LocalRegistry=Docker
+done
+
+trap cleanup EXIT
+
+"${compose[@]}" up --detach --build --wait --wait-timeout 300
+
+token=$(curl --fail --silent --show-error \
+  http://localhost:18080/realms/rotamo/protocol/openid-connect/token \
+  --data grant_type=client_credentials \
+  --data client_id=rotamo-test \
+  --data client_secret=rotamo-test-dev-secret |
+  sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+
+payload=$(cut -d. -f2 <<<"$token" | tr '_-' '/+')
+while ((${#payload} % 4)); do payload+='='; done
+issuer=$(base64 --decode <<<"$payload" | sed -n 's/.*"iss":"\([^"]*\)".*/\1/p')
+assert_equal 'Keycloak token issuer' http://localhost:18080/realms/rotamo "$issuer"
+
+for service in fleet:5102 rides:5103; do
+  status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:${service#*:}/health")
+  assert_equal "${service%:*} /health" 200 "$status"
+done
+
+api_key=$(curl --fail --silent --show-error \
+  --header "X-Vault-Token: $(setting OPENBAO_ROOT_TOKEN)" \
+  http://localhost:8200/v1/secret/data/rotamo/sample/example |
+  sed -n 's/.*"api-key":"\([^"]*\)".*/\1/p')
+assert_equal 'OpenBao seed secret' fake-development-key "$api_key"
+
+echo 'Smoke test passed.'

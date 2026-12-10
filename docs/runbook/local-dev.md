@@ -60,6 +60,55 @@ The tests start their own containers, so they also need Docker:
 dotnet test --solution Rotamo.slnx
 ```
 
+## Docker Compose
+
+`deploy/compose/docker-compose.yaml` runs the `all` profile entirely in containers. It is generated from the AppHost:
+never edit it by hand. After a change in the AppHost, regenerate it and commit the result:
+
+```powershell
+aspire publish -o deploy/compose
+```
+
+The addresses are the same as with `aspire run`, so stop one before starting the other, including the persistent
+containers that `aspire run` leaves running. The Aspire dashboard is at <http://localhost:18888>, and its login link
+is in `docker compose logs compose-dashboard`.
+
+To run it, build the service images with the .NET SDK, then copy the development values over `.env` (`aspire publish`
+writes that file with empty values):
+
+```powershell
+dotnet publish src/Platform/Rotamo.Setup -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```
+
+```powershell
+dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```
+
+```powershell
+dotnet publish src/Services/Rides/src/Rotamo.Rides.API -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```
+
+```powershell
+Copy-Item deploy/compose/.env.example deploy/compose/.env
+```
+
+```powershell
+docker compose -f deploy/compose/docker-compose.yaml up -d --build --wait
+```
+
+`LocalRegistry=Docker` matters on a machine with more than one container runtime: the SDK may otherwise store the image
+where Compose cannot see it. The images are not published to a registry yet, so running the Compose file still needs the .NET SDK.
+
+`smoke.ps1` (or `smoke.sh`) does all of the above in a separate Compose project, checks a Keycloak token, the `/health`
+of each service and the OpenBao seed, and removes what it started:
+
+```powershell
+./deploy/compose/smoke.ps1
+```
+
+A story that adds a service, a resource or a parameter adds its healthcheck and ports in the AppHost
+(`PublishToCompose`), its image to both smoke scripts and its values to `.env.example`.
+
 ## Development credentials
 
 Everything below is for local development only. None of it is a real secret, and none of it works outside a

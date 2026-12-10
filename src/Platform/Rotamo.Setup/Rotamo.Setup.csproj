@@ -3,6 +3,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>rotamo-setup</UserSecretsId>
+    <!-- Image name used by "dotnet publish /t:PublishContainer" and by the Compose file. -->
+    <ContainerRepository>rotamo/setup</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>

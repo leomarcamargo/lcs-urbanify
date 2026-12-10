@@ -1,0 +1,87 @@
+#!/usr/bin/env pwsh
+# Smoke test of the generated Compose file: builds the images, starts everything, checks the realm, the services and the
+# OpenBao seed, and removes what it started. It runs as its own Compose project ("rotamo-smoke") with the values of
+# .env.example, so it never touches the .env file or the volumes of your "docker compose up".
+#
+# Needs Docker, the .NET SDK and the host ports of the local platform free (stop "aspire run" and its containers).
+
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$envFile = Join-Path $PSScriptRoot '.env.example'
+$compose = @(
+    'compose'
+    '--project-name', 'rotamo-smoke'
+    '--file', (Join-Path $PSScriptRoot 'docker-compose.yaml')
+    '--env-file', $envFile
+)
+
+$settings = Get-Content $envFile -Raw | ConvertFrom-StringData
+
+function Assert-Equal($Name, $Expected, $Actual) {
+    if ($Expected -ne $Actual) {
+        throw "$Name`: expected '$Expected', got '$Actual'."
+    }
+
+    Write-Host "ok  $Name"
+}
+
+# A name that docker-compose.yaml uses and .env.example lacks would silently become an empty value.
+$PSNativeCommandUseErrorActionPreference = $false
+$warnings = docker @compose config --quiet 2>&1 | Out-String
+$configExitCode = $LASTEXITCODE
+$PSNativeCommandUseErrorActionPreference = $true
+
+if ($configExitCode -ne 0 -or $warnings -match 'variable is not set') {
+    throw "docker-compose.yaml and .env.example do not match:`n$warnings"
+}
+
+$projects = @(
+    'src/Platform/Rotamo.Setup'
+    'src/Services/Fleet/src/Rotamo.Fleet.API'
+    'src/Services/Rides/src/Rotamo.Rides.API'
+)
+
+# Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
+foreach ($project in $projects) {
+    dotnet publish (Join-Path $root $project) --configuration Release /t:PublishContainer -p:LocalRegistry=Docker
+}
+
+try {
+    docker @compose up --detach --build --wait --wait-timeout 300
+
+    $token = (Invoke-RestMethod -Method Post `
+            -Uri 'http://localhost:18080/realms/rotamo/protocol/openid-connect/token' `
+            -Body @{
+            grant_type    = 'client_credentials'
+            client_id     = 'rotamo-test'
+            client_secret = 'rotamo-test-dev-secret'
+        }).access_token
+
+    $payload = $token.Split('.')[1].Replace('-', '+').Replace('_', '/')
+    $payload = $payload.PadRight($payload.Length + (4 - $payload.Length % 4) % 4, '=')
+    $claims = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+    Assert-Equal 'Keycloak token issuer' 'http://localhost:18080/realms/rotamo' $claims.iss
+
+    foreach ($service in @{ Name = 'fleet'; Port = 5102 }, @{ Name = 'rides'; Port = 5103 }) {
+        $status = (Invoke-WebRequest -Uri "http://localhost:$($service.Port)/health").StatusCode
+        Assert-Equal "$($service.Name) /health" 200 $status
+    }
+
+    $secret = Invoke-RestMethod -Uri 'http://localhost:8200/v1/secret/data/rotamo/sample/example' `
+        -Headers @{ 'X-Vault-Token' = $settings.OPENBAO_ROOT_TOKEN }
+    Assert-Equal 'OpenBao seed secret' 'fake-development-key' $secret.data.data.'api-key'
+
+    Write-Host 'Smoke test passed.'
+}
+catch {
+    $PSNativeCommandUseErrorActionPreference = $false
+    docker @compose ps --all
+    docker @compose logs --tail 50
+    throw
+}
+finally {
+    $PSNativeCommandUseErrorActionPreference = $false
+    docker @compose down --volumes --remove-orphans
+}
