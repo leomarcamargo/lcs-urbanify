@@ -38,6 +38,16 @@ dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
 The same names are launch profiles of the AppHost, so an IDE can start one of them. The Fleet and Rides solutions
 include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
 
+### Debugging from a service solution
+
+F5 in Visual Studio 2026 on `Rotamo.Rides.slnx`, with the AppHost running the `rides` profile, attaches the debugger to
+Rides.API: breakpoints are hit without attaching by hand.
+
+Visual Studio only starts projects that are loaded in the open solution. A service solution therefore also holds
+`Rotamo.Setup` and, in its `dependencies` folder, the projects of other services that the AppHost or `Rotamo.Setup`
+needs. Without them, the resource fails to start with `Don't know how to launch project`. A story that makes a service
+call another one adds that service's projects to the caller's solution. `aspire run` has no such requirement.
+
 Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
 uses.
 
