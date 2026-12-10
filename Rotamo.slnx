@@ -13,6 +13,7 @@
   </Folder>
   <Folder Name="/Platform/">
     <Project Path="src/Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
+    <Project Path="src/Platform/tests/Rotamo.AppHost.Tests/Rotamo.AppHost.Tests.csproj" />
     <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
     <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
     <Project Path="src/Platform/tests/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />

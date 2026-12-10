@@ -6,6 +6,7 @@
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+    <Project Path="../../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/">

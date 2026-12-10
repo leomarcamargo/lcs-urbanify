@@ -16,6 +16,34 @@ dotnet run --project src/Platform/Rotamo.AppHost
 | Fleet API | <http://localhost:5102> |
 | Rides API | <http://localhost:5103> |
 
+### Run profiles
+
+A profile starts one service with the services it calls and the infrastructure they need. Without `--profile`,
+everything starts.
+
+| Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
+|---|---|---|
+| `all` (default) | Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
+| `rides` | Fleet, Rides | Redis, Keycloak, OpenBao |
+
+```powershell
+aspire run -- --profile rides
+```
+
+```powershell
+dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
+```
+
+The same names are launch profiles of the AppHost, so an IDE can start one of them. The Fleet and Rides solutions
+include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
+
+Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
+uses.
+
+The dependency map is in `src/Platform/Rotamo.AppHost/Profiles/RunProfiles.cs`. A story that makes a service use a new
+resource or call another service updates it there.
+
 The tests start their own containers, so they also need Docker:
 
 ```powershell

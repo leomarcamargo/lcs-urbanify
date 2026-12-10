@@ -32,6 +32,17 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 dotnet ef migrations add <Name> --project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --startup-project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --output-dir Migrations
 ```
 
+## Run
+
+Docker must be running. The `fleet` profile starts only Fleet and the infrastructure it needs:
+
+```powershell
+aspire run -- --profile fleet
+```
+
+In Visual Studio, open `Rotamo.Fleet.slnx` and choose the `fleet` startup profile. Details in
+[local development](../../../docs/runbook/local-dev.md#run-profiles).
+
 ## Tests
 
 Docker must be running.
