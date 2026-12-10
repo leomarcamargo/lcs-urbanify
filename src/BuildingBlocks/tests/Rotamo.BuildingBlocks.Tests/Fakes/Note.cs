@@ -1,4 +1,4 @@
-using Rotamo.Infrastructure.Persistence.Abstractions;
+using Rotamo.Domain.Core.Abstractions;
 
 
 namespace Rotamo.BuildingBlocks.Tests.Fakes;

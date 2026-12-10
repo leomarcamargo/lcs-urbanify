@@ -41,12 +41,31 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
     }
 
-    [Fact]
-    public async Task Creating_a_vehicle_without_a_plate_returns_400()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("ABCDEFGHIJKLMNOP")]
+    public async Task Creating_a_vehicle_with_an_invalid_plate_returns_400(string? plate)
     {
-        var response = await _client.PostAsJsonAsync("/vehicles", new { status = "Available" }, Cancellation);
+        var response = await _client.PostAsJsonAsync("/vehicles", new { plate, status = "Available" }, Cancellation);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        await ShouldBeInvalidAsync(response, "plate");
+    }
+
+    [Fact]
+    public async Task Creating_a_vehicle_with_an_unknown_status_returns_400()
+    {
+        var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = 99 }, Cancellation);
+
+        await ShouldBeInvalidAsync(response, "status");
+    }
+
+    [Fact]
+    public async Task Updating_to_an_unknown_status_returns_400()
+    {
+        var response = await _client.PatchAsJsonAsync($"/vehicles/{Guid.NewGuid()}/status", new { status = 99 }, Cancellation);
+
+        await ShouldBeInvalidAsync(response, "status");
     }
 
     [Fact]
@@ -82,7 +101,15 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
 
     private static string NewPlate() => Guid.NewGuid().ToString("N")[..10];
 
-    private static async Task ShouldBeProblemAsync(
+    private static async Task ShouldBeInvalidAsync(
+        HttpResponseMessage response,
+        string field)
+    {
+        var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
+        problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
+    }
+
+    private static async Task<JsonElement> ShouldBeProblemAsync(
         HttpResponseMessage response,
         HttpStatusCode status)
     {
@@ -90,5 +117,6 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         problem.GetProperty("status").GetInt32().ShouldBe((int)status);
+        return problem;
     }
 }

@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
+    <Project Path="src/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
+    <Project Path="src/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="src/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />

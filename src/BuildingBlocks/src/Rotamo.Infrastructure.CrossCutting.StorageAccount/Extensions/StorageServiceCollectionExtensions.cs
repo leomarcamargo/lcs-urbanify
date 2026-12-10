@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Rotamo.Infrastructure.Core.Abstractions;
+using Rotamo.Infrastructure.Core.Storages;
 using Rotamo.Infrastructure.CrossCutting.StorageAccount.Providers;
 
 namespace Rotamo.Infrastructure.CrossCutting.StorageAccount.Extensions;

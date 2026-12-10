@@ -1,5 +1,5 @@
+using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Enums;
-using Rotamo.Rides.Domain.Exceptions;
 
 namespace Rotamo.Rides.Application.Abstractions;
 

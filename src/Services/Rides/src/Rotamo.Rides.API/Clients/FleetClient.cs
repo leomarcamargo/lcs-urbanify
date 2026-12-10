@@ -1,10 +1,10 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.API.Clients.Dtos;
 using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Enums;
-using Rotamo.Rides.Domain.Exceptions;
 
 namespace Rotamo.Rides.API.Clients;
 

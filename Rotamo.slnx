@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/src/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
+    <Project Path="src/BuildingBlocks/src/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
+    <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />

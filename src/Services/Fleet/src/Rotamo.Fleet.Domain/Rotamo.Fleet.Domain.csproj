@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <!-- Only for the audit contract: the persistence building block is technical and holds no business rule. -->
-    <ProjectReference Include="..\..\..\..\BuildingBlocks\src\Rotamo.Infrastructure.Persistence\Rotamo.Infrastructure.Persistence.csproj" />
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\src\Rotamo.Domain.Core\Rotamo.Domain.Core.csproj" />
   </ItemGroup>
 
 </Project>

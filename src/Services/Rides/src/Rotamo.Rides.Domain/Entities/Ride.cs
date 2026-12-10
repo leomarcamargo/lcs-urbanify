@@ -1,4 +1,4 @@
-using Rotamo.Infrastructure.Persistence.Abstractions;
+using Rotamo.Domain.Core.Abstractions;
 using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Domain.Entities;

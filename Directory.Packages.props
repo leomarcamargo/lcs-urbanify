@@ -55,6 +55,10 @@
     <!-- Kept on the 2.x line: the Aspire 17 Redis integration is built against StackExchange.Redis 2. -->
     <PackageVersion Include="StackExchange.Redis" Version="2.13.23" />
     <PackageVersion Include="DistributedLock.Core" Version="1.0.9" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
+    <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
     <PackageVersion Include="DistributedLock.Redis" Version="1.1.1" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />

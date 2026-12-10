@@ -6,8 +6,8 @@ Owns the vehicles and their status. Formerly the Vehicles API.
 
 | Project | Content |
 |---|---|
-| `Rotamo.Fleet.Domain` | Entities, enums, exceptions and the repository contract |
-| `Rotamo.Fleet.Application` | One handler per use case |
+| `Rotamo.Fleet.Domain` | Entities, enums and the repository contract |
+| `Rotamo.Fleet.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators |
 | `Rotamo.Fleet.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Fleet.API` | HTTP endpoints, on port 5102 |
 | `Rotamo.Fleet.Tests` | Endpoint tests against a SQL Server container |
@@ -19,10 +19,10 @@ Owns the vehicles and their status. Formerly the Vehicles API.
 | `GET` | `/vehicles` | |
 | `GET` | `/vehicles/{id}` | 404 |
 | `GET` | `/vehicles/{id}/status` | 404 |
-| `POST` | `/vehicles` | 400, 409 (plate already registered) |
-| `PATCH` | `/vehicles/{id}/status` | 404 |
+| `POST` | `/vehicles` | 400 (plate empty or over 15 characters, unknown status), 409 (plate already registered) |
+| `PATCH` | `/vehicles/{id}/status` | 400 (unknown status), 404 |
 
-Errors are returned as ProblemDetails.
+Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
 ## Database
 

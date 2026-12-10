@@ -6,8 +6,8 @@ Owns the life cycle of a ride: start, finish and cancel.
 
 | Project | Content |
 |---|---|
-| `Rotamo.Rides.Domain` | Entities, enums, exceptions and the repository contract |
-| `Rotamo.Rides.Application` | One handler per use case and the Fleet client contract |
+| `Rotamo.Rides.Domain` | Entities, enums and the repository contract |
+| `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, and the Fleet client contract |
 | `Rotamo.Rides.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the Fleet HTTP client |
 | `Rotamo.Rides.Tests` | Endpoint tests against SQL Server and Redis containers, with a fake Fleet |
@@ -19,11 +19,11 @@ Owns the life cycle of a ride: start, finish and cancel.
 | `GET` | `/rides` | |
 | `GET` | `/rides/{id}` | 404 |
 | `GET` | `/rides/vehicle/{vehicleId}` | |
-| `POST` | `/rides` | 400, 404 (unknown vehicle), 409 (vehicle not available) |
+| `POST` | `/rides` | 400 (no vehicle id), 404 (unknown vehicle), 409 (vehicle not available) |
 | `PATCH` | `/rides/{id}/finish` | 404, 409 (ride not in progress) |
 | `PATCH` | `/rides/{id}/cancel` | 404, 409 (ride not in progress) |
 
-Errors are returned as ProblemDetails.
+Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
 ## Dependencies
 

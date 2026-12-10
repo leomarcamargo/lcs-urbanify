@@ -1,5 +1,5 @@
+using Rotamo.Domain.Core.Abstractions;
 using Rotamo.Fleet.Domain.Enums;
-using Rotamo.Infrastructure.Persistence.Abstractions;
 
 namespace Rotamo.Fleet.Domain.Entities;
 

@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\src\Rotamo.Infrastructure.Api\Rotamo.Infrastructure.Api.csproj" />
     <ProjectReference Include="..\..\..\..\Platform\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Rotamo.Fleet.Application\Rotamo.Fleet.Application.csproj" />
     <ProjectReference Include="..\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />

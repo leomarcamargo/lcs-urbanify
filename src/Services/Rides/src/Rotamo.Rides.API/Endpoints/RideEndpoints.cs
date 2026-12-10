@@ -1,6 +1,12 @@
+using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Rotamo.Rides.API.Dtos;
-using Rotamo.Rides.Application.Handlers;
+using Rotamo.Rides.Application.Commands.CancelRide;
+using Rotamo.Rides.Application.Commands.FinishRide;
+using Rotamo.Rides.Application.Commands.StartRide;
+using Rotamo.Rides.Application.Dtos;
+using Rotamo.Rides.Application.Queries.GetAllRides;
+using Rotamo.Rides.Application.Queries.GetRideById;
+using Rotamo.Rides.Application.Queries.GetRidesByVehicle;
 
 namespace Rotamo.Rides.API.Endpoints;
 
@@ -14,15 +20,15 @@ internal static class RideEndpoints
     {
         var rides = app.MapGroup("/rides");
 
-        rides.MapGet("/", ListAsync);
+        rides.MapGet("/", GetAllAsync);
 
-        rides.MapGet("/vehicle/{vehicleId:guid}", ListByVehicleAsync);
+        rides.MapGet("/vehicle/{vehicleId:guid}", GetByVehicleAsync);
 
-        rides.MapGet("/{id:guid}", GetAsync)
+        rides.MapGet("/{id:guid}", GetByIdAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         rides.MapPost("/", StartAsync)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -37,56 +43,41 @@ internal static class RideEndpoints
         return app;
     }
 
-    private static async Task<Ok<List<RideResponse>>> ListAsync(
-        ListRidesHandler handler,
-        CancellationToken cancellationToken)
-    {
-        var rides = await handler.HandleAsync(cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(rides.Select(RideResponse.From).ToList());
-    }
+    private static async Task<Ok<IReadOnlyList<RideDto>>> GetAllAsync(
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new GetAllRidesQuery(), cancellationToken).ConfigureAwait(false));
 
-    private static async Task<Ok<List<RideResponse>>> ListByVehicleAsync(
+    private static async Task<Ok<IReadOnlyList<RideDto>>> GetByVehicleAsync(
         Guid vehicleId,
-        ListVehicleRidesHandler handler,
-        CancellationToken cancellationToken)
-    {
-        var rides = await handler.HandleAsync(vehicleId, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(rides.Select(RideResponse.From).ToList());
-    }
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new GetRidesByVehicleQuery(vehicleId), cancellationToken).ConfigureAwait(false));
 
-    private static async Task<Ok<RideResponse>> GetAsync(
+    private static async Task<Ok<RideDto>> GetByIdAsync(
         Guid id,
-        GetRideHandler handler,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id), cancellationToken).ConfigureAwait(false));
+
+    private static async Task<Created<RideDto>> StartAsync(
+        StartRideCommand command,
+        IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var ride = await handler.HandleAsync(id, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(RideResponse.From(ride));
+        var ride = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        return TypedResults.Created($"/rides/{ride.Id}", ride);
     }
 
-    private static async Task<Created<RideResponse>> StartAsync(
-        CreateRideRequest request,
-        StartRideHandler handler,
-        CancellationToken cancellationToken)
-    {
-        var ride = await handler.HandleAsync(request.VehicleId, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Created($"/rides/{ride.Id}", RideResponse.From(ride));
-    }
-
-    private static async Task<Ok<RideResponse>> FinishAsync(
+    private static async Task<Ok<RideDto>> FinishAsync(
         Guid id,
-        FinishRideHandler handler,
-        CancellationToken cancellationToken)
-    {
-        var ride = await handler.HandleAsync(id, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(RideResponse.From(ride));
-    }
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id), cancellationToken).ConfigureAwait(false));
 
-    private static async Task<Ok<RideResponse>> CancelAsync(
+    private static async Task<Ok<RideDto>> CancelAsync(
         Guid id,
-        CancelRideHandler handler,
-        CancellationToken cancellationToken)
-    {
-        var ride = await handler.HandleAsync(id, cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok(RideResponse.From(ride));
-    }
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id), cancellationToken).ConfigureAwait(false));
 }

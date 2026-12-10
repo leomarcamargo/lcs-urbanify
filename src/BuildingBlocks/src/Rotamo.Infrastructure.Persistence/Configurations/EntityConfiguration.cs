@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Rotamo.Infrastructure.Persistence.Abstractions;
+using Rotamo.Domain.Core.Abstractions;
 
 namespace Rotamo.Infrastructure.Persistence.Configurations;
 

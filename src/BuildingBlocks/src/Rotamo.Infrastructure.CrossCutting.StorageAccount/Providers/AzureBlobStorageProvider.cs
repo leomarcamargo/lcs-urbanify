@@ -2,8 +2,7 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
-using Rotamo.Infrastructure.Core.Abstractions;
-using Rotamo.Infrastructure.Core.Enums;
+using Rotamo.Infrastructure.Core.Storages;
 
 namespace Rotamo.Infrastructure.CrossCutting.StorageAccount.Providers;
 

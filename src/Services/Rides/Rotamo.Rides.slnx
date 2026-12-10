@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/shared/">
+    <Project Path="../../BuildingBlocks/src/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />

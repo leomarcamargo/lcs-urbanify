@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Medallion.Threading;
 using Microsoft.Extensions.DependencyInjection;
-using Rotamo.Rides.Application.Handlers;
+using Rotamo.Rides.Application.Commands.StartRide;
 using Rotamo.Rides.Tests.Fixtures;
 using Shouldly;
 
@@ -73,7 +73,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     {
         var vehicleId = factory.Fleet.AddVehicle();
         var locks = factory.Services.GetRequiredService<IDistributedLockProvider>();
-        await using var held = await locks.AcquireLockAsync(StartRideHandler.LockNameFor(vehicleId), cancellationToken: Cancellation);
+        await using var held = await locks.AcquireLockAsync(StartRideCommandHandler.LockNameFor(vehicleId), cancellationToken: Cancellation);
 
         var response = await StartAsync(vehicleId);
 
@@ -85,6 +85,16 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     public async Task Starting_a_ride_on_a_missing_vehicle_returns_404()
     {
         await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Starting_a_ride_without_a_vehicle_returns_400_with_the_field()
+    {
+        var response = await _client.PostAsJsonAsync("/rides", new { }, Cancellation);
+
+        var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
+        // In English even on a machine with another culture.
+        problem.GetProperty("errors").GetProperty("vehicleId")[0].GetString().ShouldBe("'Vehicle Id' must not be empty.");
     }
 
     [Fact]
@@ -108,7 +118,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     private Task<HttpResponseMessage> StartAsync(Guid vehicleId) =>
         _client.PostAsJsonAsync("/rides", new { vehicleId }, Cancellation);
 
-    private static async Task ShouldBeProblemAsync(
+    private static async Task<JsonElement> ShouldBeProblemAsync(
         HttpResponseMessage response,
         HttpStatusCode status)
     {
@@ -116,5 +126,6 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         problem.GetProperty("status").GetInt32().ShouldBe((int)status);
+        return problem;
     }
 }
