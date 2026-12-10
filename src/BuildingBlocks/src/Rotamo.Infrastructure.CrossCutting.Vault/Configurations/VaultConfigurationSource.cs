@@ -7,7 +7,9 @@ namespace Rotamo.Infrastructure.CrossCutting.Vault.Configurations;
 /// <summary>Configuration source that loads secrets from the vault.</summary>
 /// <param name="options">The vault settings.</param>
 /// <param name="reader">The secret reader.</param>
-public sealed class VaultConfigurationSource(VaultOptions options, IVaultSecretReader reader) : IConfigurationSource
+public sealed class VaultConfigurationSource(
+    VaultOptions options,
+    IVaultSecretReader reader) : IConfigurationSource
 {
     /// <summary>Gets or sets a callback invoked when a periodic reload fails. The previous values stay in place.</summary>
     public Action<Exception>? ReloadFailed { get; set; }

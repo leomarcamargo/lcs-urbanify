@@ -22,7 +22,10 @@ public sealed class VaultSharpSecretReader : IVaultSecretReader
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyDictionary<string, string?>> ReadAsync(string mountPoint, string path, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, string?>> ReadAsync(
+        string mountPoint,
+        string path,
+        CancellationToken cancellationToken)
     {
         var secret = await _client.V1.Secrets.KeyValue.V2
             .ReadSecretAsync(path, mountPoint: mountPoint).WaitAsync(cancellationToken).ConfigureAwait(false);

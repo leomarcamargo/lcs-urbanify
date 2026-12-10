@@ -3,6 +3,25 @@
 > Minimal version created with the identity and secrets images (#4). Story #12 expands it with prerequisites,
 > profiles and the Compose workflow.
 
+## Run
+
+Docker must be running.
+
+```powershell
+dotnet run --project src/Platform/Rotamo.AppHost
+```
+
+| Resource | Address |
+|---|---|
+| Fleet API | <http://localhost:5102> |
+| Rides API | <http://localhost:5103> |
+
+The tests start their own containers, so they also need Docker:
+
+```powershell
+dotnet test --solution Rotamo.slnx
+```
+
 ## Development credentials
 
 Everything below is for local development only. None of it is a real secret, and none of it works outside a

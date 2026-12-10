@@ -1,14 +1,6 @@
 <Project>
 
-  <!--
-    Legacy Urbanify projects (src/LCS.Urbanify.*) keep their own settings until they are migrated and removed in #7.
-    They target net9.0 and pin package versions in each project file, so the Rotamo rules below would break them.
-  -->
   <PropertyGroup>
-    <IsLegacyUrbanifyProject Condition="$(MSBuildProjectName.StartsWith('LCS.Urbanify.'))">true</IsLegacyUrbanifyProject>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(IsLegacyUrbanifyProject)' != 'true'">
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -22,7 +14,7 @@
     parameter or type parameter without its tag (CS1573, CS1712), a tag that does not exist (CS1572, CS1711), and a broken cref (CS1574).
     CS1591 (public member without documentation) is off, so trivial members need no comment.
   -->
-  <PropertyGroup Condition="'$(IsLegacyUrbanifyProject)' != 'true'">
+  <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <WarningsAsErrors>$(WarningsAsErrors);CS1572;CS1573;CS1574;CS1580;CS1584;CS1658;CS1711;CS1712</WarningsAsErrors>

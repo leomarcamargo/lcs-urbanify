@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+    <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Rotamo.Rides.API/Rotamo.Rides.API.csproj" />
+    <Project Path="src/Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
+    <Project Path="src/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
+    <Project Path="src/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rotamo.Rides.Tests/Rotamo.Rides.Tests.csproj" />
+  </Folder>
+</Solution>

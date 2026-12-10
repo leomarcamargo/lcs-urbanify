@@ -14,4 +14,18 @@
     <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
     <Project Path="src/Platform/tests/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
   </Folder>
+  <Folder Name="/Services/Fleet/">
+    <Project Path="src/Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
+    <Project Path="src/Services/Fleet/src/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
+    <Project Path="src/Services/Fleet/src/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
+    <Project Path="src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <Project Path="src/Services/Fleet/tests/Rotamo.Fleet.Tests/Rotamo.Fleet.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Services/Rides/">
+    <Project Path="src/Services/Rides/src/Rotamo.Rides.API/Rotamo.Rides.API.csproj" />
+    <Project Path="src/Services/Rides/src/Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
+    <Project Path="src/Services/Rides/src/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
+    <Project Path="src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+    <Project Path="src/Services/Rides/tests/Rotamo.Rides.Tests/Rotamo.Rides.Tests.csproj" />
+  </Folder>
 </Solution>

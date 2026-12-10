@@ -93,7 +93,9 @@ public sealed class VaultConfigurationProviderTests
         Should.Throw<InvalidOperationException>(() => builder.AddVault());
     }
 
-    private static VaultOptions Options(TimeSpan reload, params string[] paths)
+    private static VaultOptions Options(
+        TimeSpan reload,
+        params string[] paths)
     {
         var options = new VaultOptions { Enabled = true, ReloadInterval = reload };
         foreach (var path in paths)
@@ -104,6 +106,9 @@ public sealed class VaultConfigurationProviderTests
         return options;
     }
 
-    private static VaultConfigurationProvider CreateProvider(FakeReader reader, TimeSpan reload, params string[] paths) =>
+    private static VaultConfigurationProvider CreateProvider(
+        FakeReader reader,
+        TimeSpan reload,
+        params string[] paths) =>
         new(Options(reload, paths), reader);
 }

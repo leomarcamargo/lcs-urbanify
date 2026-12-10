@@ -9,10 +9,15 @@ internal sealed class FakeReader : IVaultSecretReader
 
     public Exception? Failure { get; set; }
 
-    public void Set(string path, params (string Key, string Value)[] values) =>
+    public void Set(
+        string path,
+        params (string Key, string Value)[] values) =>
         _secrets[path] = values.ToDictionary(v => v.Key, v => (string?)v.Value);
 
-    public Task<IReadOnlyDictionary<string, string?>> ReadAsync(string mountPoint, string path, CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<string, string?>> ReadAsync(
+        string mountPoint,
+        string path,
+        CancellationToken cancellationToken)
     {
         if (Failure is not null)
         {

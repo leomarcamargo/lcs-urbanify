@@ -8,5 +8,8 @@ public interface IVaultSecretReader : IDisposable
     /// <param name="path">The secret path inside the mount.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The secret data, with values converted to strings.</returns>
-    Task<IReadOnlyDictionary<string, string?>> ReadAsync(string mountPoint, string path, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, string?>> ReadAsync(
+        string mountPoint,
+        string path,
+        CancellationToken cancellationToken);
 }

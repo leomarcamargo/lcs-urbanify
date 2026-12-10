@@ -12,7 +12,9 @@ namespace Rotamo.Infrastructure.Persistence.Interceptors;
 public sealed class AuditSaveChangesInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
 {
     /// <inheritdoc />
-    public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result)
     {
         ArgumentNullException.ThrowIfNull(eventData);
 

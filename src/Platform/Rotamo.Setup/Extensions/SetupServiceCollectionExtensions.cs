@@ -1,3 +1,5 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -5,8 +7,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Rotamo.Contracts.Topologies;
+using Rotamo.Fleet.Infrastructure.Data.Contexts;
+using Rotamo.Rides.Infrastructure.Data.Contexts;
 using Rotamo.Setup.Abstractions;
 using Rotamo.Setup.Brokers;
+using Rotamo.Setup.Catalogs;
 using Rotamo.Setup.Databases;
 using Rotamo.Setup.Migrations;
 using Rotamo.Setup.Options;
@@ -36,6 +41,9 @@ internal static class SetupServiceCollectionExtensions
         var rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq")
             ?? throw new InvalidOperationException("The 'rabbitmq' connection string is not configured.");
 
+        builder.Services.AddServiceMigration<FleetDbContext>("fleet", sqlConnectionString, options => new FleetDbContext(options));
+        builder.Services.AddServiceMigration<RidesDbContext>("rides", sqlConnectionString, options => new RidesDbContext(options));
+
         // The order matters: databases and logins first, then the migrations that need them, then the broker topology.
         builder.Services.AddSingleton<ISetupStep>(provider => new DatabaseProvisioningStep(
             sqlConnectionString,
@@ -52,7 +60,26 @@ internal static class SetupServiceCollectionExtensions
         return builder;
     }
 
-    private static async Task<BrokerSession> OpenBrokerSessionAsync(string connectionString, CancellationToken cancellationToken)
+    private static void AddServiceMigration<TContext>(
+        this IServiceCollection services,
+        string service,
+        string sqlConnectionString,
+        Func<DbContextOptions<TContext>, TContext> createContext)
+        where TContext : DbContext
+    {
+        var connectionString = new SqlConnectionStringBuilder(sqlConnectionString)
+        {
+            InitialCatalog = ServiceCatalog.DatabaseOf(service),
+        }.ConnectionString;
+
+        services.AddSingleton<IServiceMigration>(new DbContextServiceMigration<TContext>(
+            service,
+            () => createContext(new DbContextOptionsBuilder<TContext>().UseSqlServer(connectionString).Options)));
+    }
+
+    private static async Task<BrokerSession> OpenBrokerSessionAsync(
+        string connectionString,
+        CancellationToken cancellationToken)
     {
         var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
         var connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);

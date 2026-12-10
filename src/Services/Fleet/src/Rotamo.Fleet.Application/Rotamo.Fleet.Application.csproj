@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rotamo.Fleet.Domain\Rotamo.Fleet.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

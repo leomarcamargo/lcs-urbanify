@@ -1,0 +1,22 @@
+using Microsoft.EntityFrameworkCore;
+using Rotamo.Fleet.Domain.Entities;
+using Rotamo.Fleet.Infrastructure.Data.Configurations;
+
+namespace Rotamo.Fleet.Infrastructure.Data.Contexts;
+
+/// <summary>The database of the Fleet service.</summary>
+/// <param name="options">The context options.</param>
+public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : DbContext(options)
+{
+    /// <summary>The vehicles.</summary>
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+
+    /// <inheritdoc />
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+
+        modelBuilder.HasDefaultSchema("domain");
+        modelBuilder.ApplyConfiguration(new VehicleConfiguration());
+    }
+}

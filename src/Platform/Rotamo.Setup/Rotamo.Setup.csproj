@@ -9,12 +9,16 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
 
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="RabbitMQ.Client" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\src\Rotamo.Contracts\Rotamo.Contracts.csproj" />
     <ProjectReference Include="..\Rotamo.ServiceDefaults\Rotamo.ServiceDefaults.csproj" />
+    <!-- Setup is not a service: it references the data project of each one to apply its migrations. -->
+    <ProjectReference Include="..\..\Services\Fleet\src\Rotamo.Fleet.Infrastructure.Data\Rotamo.Fleet.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\Services\Rides\src\Rotamo.Rides.Infrastructure.Data\Rotamo.Rides.Infrastructure.Data.csproj" />
   </ItemGroup>
 
   <ItemGroup>

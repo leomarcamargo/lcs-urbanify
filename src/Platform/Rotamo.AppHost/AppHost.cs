@@ -14,7 +14,7 @@ var sql = builder.AddSqlServer("sql", sqlPassword, port: 14333)
     .WithDataVolume("rotamo-sql-data")
     .WithLifetime(ContainerLifetime.Persistent);
 
-builder.AddRedis("redis", port: 6380)
+var redis = builder.AddRedis("redis", port: 6380)
     .WithImageTag("8.12.2")
     .WithDataVolume("rotamo-redis-data")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -77,6 +77,8 @@ var setup = builder.AddDotnetProject("setup", "../Rotamo.Setup/Rotamo.Setup.cspr
     .WaitFor(sql)
     .WaitFor(rabbitMq);
 
+var loginPasswords = new Dictionary<string, IResourceBuilder<ParameterResource>>();
+
 foreach (var service in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications" })
 {
     var loginPassword = builder.AddParameter(
@@ -86,6 +88,36 @@ foreach (var service in new[] { "accounts", "fleet", "rides", "billing", "paymen
         persist: true);
 
     setup.WithEnvironment($"Setup__Logins__{service}__Password", loginPassword);
+    loginPasswords.Add(service, loginPassword);
 }
 
+// Services. Each one connects with its own SQL login and starts after Setup has finished.
+setup
+    .WithEnvironment("Setup__ActiveServices__0", "fleet")
+    .WithEnvironment("Setup__ActiveServices__1", "rides");
+
+var fleet = builder.AddDotnetProject("fleet", "../../Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
+    .WithReference(ServiceDatabase("fleet"))
+    .WaitForCompletion(setup)
+    .WithHttpHealthCheck("/health");
+
+builder.AddDotnetProject("rides", "../../Services/Rides/src/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
+    .WithReference(ServiceDatabase("rides"))
+    .WithReference(redis)
+    .WithReference(fleet)
+    .WaitForCompletion(setup)
+    .WaitFor(redis)
+    .WaitFor(fleet)
+    .WithHttpHealthCheck("/health");
+
 await builder.Build().RunAsync().ConfigureAwait(false);
+
+// The "<service>-db" connection string of one service: its own database, reached with its own login.
+IResourceBuilder<IResourceWithConnectionString> ServiceDatabase(string service)
+{
+    var endpoint = sql.Resource.PrimaryEndpoint;
+    var password = loginPasswords[service].Resource;
+
+    return builder.AddConnectionString($"{service}-db", ReferenceExpression.Create(
+        $"Server={endpoint.Property(EndpointProperty.IPV4Host)},{endpoint.Property(EndpointProperty.Port)};Database={service}-db;User ID={service};Password={password};TrustServerCertificate=true"));
+}

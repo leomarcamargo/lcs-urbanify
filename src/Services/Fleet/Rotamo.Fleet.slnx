@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+    <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
+    <Project Path="src/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
+    <Project Path="src/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
+    <Project Path="src/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rotamo.Fleet.Tests/Rotamo.Fleet.Tests.csproj" />
+  </Folder>
+</Solution>

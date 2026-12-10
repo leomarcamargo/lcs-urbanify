@@ -1,0 +1,41 @@
+using Rotamo.Rides.Domain.Entities;
+
+namespace Rotamo.Rides.Domain.Abstractions;
+
+/// <summary>Stores the rides.</summary>
+public interface IRideRepository
+{
+    /// <summary>Lists every ride, the most recent first.</summary>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The rides.</returns>
+    Task<IReadOnlyList<Ride>> GetAllAsync(CancellationToken cancellationToken);
+
+    /// <summary>Lists the rides of a vehicle, the most recent first.</summary>
+    /// <param name="vehicleId">The vehicle identifier.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The rides.</returns>
+    Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(
+        Guid vehicleId,
+        CancellationToken cancellationToken);
+
+    /// <summary>Finds a ride by identifier.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The ride, or <see langword="null"/>.</returns>
+    Task<Ride?> FindByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
+    /// <summary>Adds a ride and saves it.</summary>
+    /// <param name="ride">The ride.</param>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <returns>A task that completes when the ride is stored.</returns>
+    Task AddAsync(
+        Ride ride,
+        CancellationToken cancellationToken);
+
+    /// <summary>Saves the changes made to loaded rides.</summary>
+    /// <param name="cancellationToken">Cancels the save.</param>
+    /// <returns>A task that completes when the changes are stored.</returns>
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

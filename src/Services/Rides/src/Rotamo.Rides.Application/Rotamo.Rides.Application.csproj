@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\BuildingBlocks\src\Rotamo.Infrastructure.Core\Rotamo.Infrastructure.Core.csproj" />
+    <ProjectReference Include="..\Rotamo.Rides.Domain\Rotamo.Rides.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

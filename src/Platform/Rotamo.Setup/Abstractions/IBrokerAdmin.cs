@@ -7,13 +7,17 @@ public interface IBrokerAdmin
     /// <param name="name">The exchange name.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>A task that completes when the exchange exists.</returns>
-    Task DeclareExchangeAsync(string name, CancellationToken cancellationToken);
+    Task DeclareExchangeAsync(
+        string name,
+        CancellationToken cancellationToken);
 
     /// <summary>Declares a durable quorum queue.</summary>
     /// <param name="name">The queue name.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>A task that completes when the queue exists.</returns>
-    Task DeclareQueueAsync(string name, CancellationToken cancellationToken);
+    Task DeclareQueueAsync(
+        string name,
+        CancellationToken cancellationToken);
 
     /// <summary>Binds a queue to an exchange with a routing key.</summary>
     /// <param name="exchange">The exchange name.</param>
@@ -21,5 +25,9 @@ public interface IBrokerAdmin
     /// <param name="routingKey">The routing key.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     /// <returns>A task that completes when the binding exists.</returns>
-    Task BindAsync(string exchange, string queue, string routingKey, CancellationToken cancellationToken);
+    Task BindAsync(
+        string exchange,
+        string queue,
+        string routingKey,
+        CancellationToken cancellationToken);
 }
