@@ -1,10 +1,17 @@
+using Aspire.Hosting.Docker.Resources.ServiceNodes;
+using Rotamo.AppHost.Compose;
 using Rotamo.AppHost.Enums;
+using Rotamo.AppHost.Extensions;
 using Rotamo.AppHost.Profiles;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 // "--profile <name>" starts one service with only what it needs; the default starts everything (see RunProfiles).
 var profile = RunProfiles.FromArguments(args);
+
+// "aspire publish -o deploy/compose" generates the Compose file from this same model. What Compose needs and the model
+// does not say (healthchecks, host ports, image builds) is set on each resource with PublishToCompose.
+builder.AddRotamoComposeEnvironment();
 
 // Local infrastructure. Every resource listens on a fixed host port, so tools and the generated Compose file can rely
 // on the same addresses. Image tags are pinned: a new tag is a reviewed change.
@@ -18,13 +25,15 @@ var sqlPassword = builder.AddParameter("sql-password", secret: true);
 var sql = builder.AddSqlServer("sql", sqlPassword, port: 14333)
     .WithImageTag("2025-CU9-ubuntu-24.04")
     .WithDataVolume("rotamo-sql-data")
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    .PublishToCompose(ComposeHealthchecks.SqlServer, ["14333:1433"]);
 
 var redis = profile.Includes(AppHostResource.Redis)
     ? builder.AddRedis("redis", port: 6380)
         .WithImageTag("8.12.2")
         .WithDataVolume("rotamo-redis-data")
         .WithLifetime(ContainerLifetime.Persistent)
+        .PublishToCompose(ComposeHealthchecks.Redis, ["6380:6379"])
     : null;
 
 var rabbitMqUser = builder.AddParameter("rabbitmq-user", secret: true);
@@ -34,11 +43,37 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, p
     .WithManagementPlugin(port: 15672)
     .WithImageTag("4.4.1-management")
     .WithDataVolume("rotamo-rabbitmq-data")
-    .WithLifetime(ContainerLifetime.Persistent);
+    .WithLifetime(ContainerLifetime.Persistent)
+    // RabbitMQ names its data directory after the host name, so a fixed one keeps the data of a recreated container.
+    .PublishToCompose(
+        ComposeHealthchecks.RabbitMq,
+        ["5672:5672", "15672:15672"],
+        service => service.Hostname = "rabbitmq");
 
 // Only the Blob service is used (profile photos, vehicle images, raw telemetry, receipts). The "blobs" resource is
 // what services reference, and it carries the health check shown in the dashboard.
-if (profile.Includes(AppHostResource.Storage))
+// The Azure integration publishes to Azure, not to Compose, so the Compose file declares the emulator as a plain
+// container with the image and arguments of RunAsEmulator.
+if (profile.Includes(AppHostResource.Storage) && builder.ExecutionContext.IsPublishMode)
+{
+    builder.AddContainer("storage", "azure-storage/azurite", "3.37.0")
+        .WithImageRegistry("mcr.microsoft.com")
+        .WithArgs(
+            "azurite",
+            "-l",
+            "/data",
+            "--blobHost",
+            "0.0.0.0",
+            "--queueHost",
+            "0.0.0.0",
+            "--tableHost",
+            "0.0.0.0",
+            "--disableProductStyleUrl",
+            "--skipApiVersionCheck")
+        .WithVolume("rotamo-azurite-data", "/data")
+        .PublishToCompose(ComposeHealthchecks.Azurite, ["10000:10000"]);
+}
+else if (profile.Includes(AppHostResource.Storage))
 {
     builder.AddAzureStorage("storage")
         .RunAsEmulator(azurite => azurite
@@ -52,7 +87,8 @@ if (profile.Includes(AppHostResource.Storage))
 // adds its /readyz health check.
 if (profile.Includes(AppHostResource.MailPit))
 {
-    builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
+    builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025)
+        .PublishToCompose(ComposeHealthchecks.MailPit, ["8025:8025", "1025:1025"]);
 }
 
 // Identity and secrets run from project images (infra/keycloak and infra/openbao) and keep no data: the realm and the
@@ -74,7 +110,11 @@ if (profile.Includes(AppHostResource.Keycloak))
         .WithEnvironment("KC_HEALTH_ENABLED", "true")
         .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
         .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
-        .WithHttpHealthCheck("/health/ready", endpointName: "management");
+        .WithHttpHealthCheck("/health/ready", endpointName: "management")
+        .PublishToCompose(
+            ComposeHealthchecks.Keycloak,
+            ["18080:8080", "19000:9000"],
+            service => service.Build = new Build { Context = "../../infra/keycloak" });
 }
 
 if (profile.Includes(AppHostResource.OpenBao))
@@ -84,7 +124,11 @@ if (profile.Includes(AppHostResource.OpenBao))
     builder.AddDockerfile("openbao", "../../../infra/openbao")
         .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
         .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
-        .WithHttpHealthCheck("/v1/sys/health");
+        .WithHttpHealthCheck("/v1/sys/health")
+        .PublishToCompose(
+            ComposeHealthchecks.OpenBao,
+            ["8200:8200"],
+            service => service.Build = new Build { Context = "../../infra/openbao" });
 }
 
 // Rotamo.Setup runs once per start and exits: it creates one database and one SQL login per service, applies the
@@ -123,6 +167,7 @@ var fleet = profile.Runs("fleet")
         .WithReference(ServiceDatabase("fleet"))
         .WaitForCompletion(setup)
         .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${FLEET_PORT}", "/health"), ["5102:${FLEET_PORT}"])
     : null;
 
 if (profile.Runs("rides"))
@@ -134,7 +179,8 @@ if (profile.Runs("rides"))
         .WaitForCompletion(setup)
         .WaitFor(redis!)
         .WaitFor(fleet!)
-        .WithHttpHealthCheck("/health");
+        .WithHttpHealthCheck("/health")
+        .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"]);
 }
 
 await builder.Build().RunAsync().ConfigureAwait(false);
