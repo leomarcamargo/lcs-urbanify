@@ -9,7 +9,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 
-builder.AddSqlServer("sql", sqlPassword, port: 14333)
+var sql = builder.AddSqlServer("sql", sqlPassword, port: 14333)
     .WithImageTag("2025-CU9-ubuntu-24.04")
     .WithDataVolume("rotamo-sql-data")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -22,7 +22,7 @@ builder.AddRedis("redis", port: 6380)
 var rabbitMqUser = builder.AddParameter("rabbitmq-user", secret: true);
 var rabbitMqPassword = builder.AddParameter("rabbitmq-password", secret: true);
 
-builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, port: 5672)
+var rabbitMq = builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, port: 5672)
     .WithManagementPlugin(port: 15672)
     .WithImageTag("4.4.1-management")
     .WithDataVolume("rotamo-rabbitmq-data")
@@ -66,5 +66,26 @@ builder.AddDockerfile("openbao", "../../../infra/openbao")
     .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
     .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
     .WithHttpHealthCheck("/v1/sys/health");
+
+// Rotamo.Setup runs once per start and exits: it creates one database and one SQL login per service, applies the
+// migrations of the services in the active profile and declares the broker topology. Services must wait for it with
+// WaitForCompletion(setup). The login passwords are generated once and kept in the AppHost user secrets, because the
+// persistent SQL Server container keeps the logins between runs.
+var setup = builder.AddDotnetProject("setup", "../Rotamo.Setup/Rotamo.Setup.csproj")
+    .WithReference(sql)
+    .WithReference(rabbitMq)
+    .WaitFor(sql)
+    .WaitFor(rabbitMq);
+
+foreach (var service in new[] { "accounts", "fleet", "rides", "billing", "payments", "notifications" })
+{
+    var loginPassword = builder.AddParameter(
+        $"sql-login-{service}-password",
+        new GenerateParameterDefault { MinLength = 24, Special = false },
+        secret: true,
+        persist: true);
+
+    setup.WithEnvironment($"Setup__Logins__{service}__Password", loginPassword);
+}
 
 await builder.Build().RunAsync().ConfigureAwait(false);

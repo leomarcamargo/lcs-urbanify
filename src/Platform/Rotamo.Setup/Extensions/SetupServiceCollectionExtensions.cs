@@ -1,0 +1,63 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
+using Rotamo.Contracts.Topologies;
+using Rotamo.Setup.Abstractions;
+using Rotamo.Setup.Brokers;
+using Rotamo.Setup.Databases;
+using Rotamo.Setup.Migrations;
+using Rotamo.Setup.Options;
+using Rotamo.Setup.Runners;
+
+namespace Rotamo.Setup.Extensions;
+
+/// <summary>Registers the setup options, steps and runner.</summary>
+internal static class SetupServiceCollectionExtensions
+{
+    /// <summary>Adds everything the one-shot setup run needs.</summary>
+    /// <param name="builder">The application builder.</param>
+    /// <returns>The same builder, for chaining.</returns>
+    public static IHostApplicationBuilder AddSetup(this IHostApplicationBuilder builder)
+    {
+        builder.Services
+            .AddOptions<SetupOptions>()
+            .BindConfiguration(SetupOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        builder.Services.AddSingleton(TopologyCatalog.Empty);
+
+        // Aspire injects ConnectionStrings:sql and ConnectionStrings:rabbitmq through WithReference.
+        var sqlConnectionString = builder.Configuration.GetConnectionString("sql")
+            ?? throw new InvalidOperationException("The 'sql' connection string is not configured.");
+        var rabbitMqConnectionString = builder.Configuration.GetConnectionString("rabbitmq")
+            ?? throw new InvalidOperationException("The 'rabbitmq' connection string is not configured.");
+
+        // The order matters: databases and logins first, then the migrations that need them, then the broker topology.
+        builder.Services.AddSingleton<ISetupStep>(provider => new DatabaseProvisioningStep(
+            sqlConnectionString,
+            provider.GetRequiredService<IOptions<SetupOptions>>(),
+            provider.GetRequiredService<ILogger<DatabaseProvisioningStep>>()));
+        builder.Services.AddSingleton<ISetupStep, MigrationStep>();
+        builder.Services.AddSingleton<ISetupStep>(provider => new BrokerTopologyStep(
+            provider.GetRequiredService<TopologyCatalog>(),
+            cancellationToken => OpenBrokerSessionAsync(rabbitMqConnectionString, cancellationToken),
+            provider.GetRequiredService<ILogger<BrokerTopologyStep>>()));
+
+        builder.Services.AddHostedService<SetupRunner>();
+
+        return builder;
+    }
+
+    private static async Task<BrokerSession> OpenBrokerSessionAsync(string connectionString, CancellationToken cancellationToken)
+    {
+        var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
+        var connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
+        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new BrokerSession(new RabbitMqBrokerAdmin(channel), new RabbitMqConnectionHandle(channel, connection));
+    }
+}
