@@ -1,0 +1,12 @@
+[
+  {
+    "Name": "rides",
+    "Projects": [
+      {
+        "Path": "..\\..\\Platform\\Rotamo.AppHost\\Rotamo.AppHost.csproj",
+        "Action": "Start",
+        "DebugTarget": "rides"
+      }
+    ]
+  }
+]

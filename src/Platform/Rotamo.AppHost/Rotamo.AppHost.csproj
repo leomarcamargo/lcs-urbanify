@@ -15,4 +15,8 @@
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rotamo.AppHost.Tests" />
+  </ItemGroup>
+
 </Project>

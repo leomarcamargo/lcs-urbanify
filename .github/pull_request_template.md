@@ -17,4 +17,4 @@ Closes #
 - [ ] No new package outside the license allowlist; versions only in `Directory.Packages.props`.
 - [ ] No secrets or local-only files committed.
 - [ ] Documentation (README, runbook, ADRs) updated where the change requires it.
-- [ ] Issue checkboxes updated and a progress comment left on the issue.
+- [ ] Issue checkboxes updated.

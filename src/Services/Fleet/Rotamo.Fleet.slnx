@@ -1,10 +1,17 @@
 <Solution>
+  <Folder Name="/dependencies/">
+    <Project Path="../Rides/src/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
+    <Project Path="../Rides/src/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="../../BuildingBlocks/src/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+    <Project Path="../../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+    <Project Path="../../Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />

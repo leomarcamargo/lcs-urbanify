@@ -16,6 +16,44 @@ dotnet run --project src/Platform/Rotamo.AppHost
 | Fleet API | <http://localhost:5102> |
 | Rides API | <http://localhost:5103> |
 
+### Run profiles
+
+A profile starts one service with the services it calls and the infrastructure they need. Without `--profile`,
+everything starts.
+
+| Profile | Services | Infrastructure besides SQL Server, RabbitMQ and `Rotamo.Setup` |
+|---|---|---|
+| `all` (default) | Fleet, Rides | Redis, Azurite, Mailpit, Keycloak, OpenBao |
+| `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
+| `rides` | Fleet, Rides | Redis, Keycloak, OpenBao |
+
+```powershell
+aspire run -- --profile rides
+```
+
+```powershell
+dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
+```
+
+The same names are launch profiles of the AppHost, so an IDE can start one of them. The Fleet and Rides solutions
+include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
+
+### Debugging from a service solution
+
+F5 in Visual Studio 2026 on `Rotamo.Rides.slnx`, with the AppHost running the `rides` profile, attaches the debugger to
+Rides.API: breakpoints are hit without attaching by hand.
+
+Visual Studio only starts projects that are loaded in the open solution. A service solution therefore also holds
+`Rotamo.Setup` and, in its `dependencies` folder, the projects of other services that the AppHost or `Rotamo.Setup`
+needs. Without them, the resource fails to start with `Don't know how to launch project`. A story that makes a service
+call another one adds that service's projects to the caller's solution. `aspire run` has no such requirement.
+
+Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
+uses.
+
+The dependency map is in `src/Platform/Rotamo.AppHost/Profiles/RunProfiles.cs`. A story that makes a service use a new
+resource or call another service updates it there.
+
 The tests start their own containers, so they also need Docker:
 
 ```powershell

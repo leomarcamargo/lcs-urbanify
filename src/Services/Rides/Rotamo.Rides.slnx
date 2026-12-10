@@ -1,12 +1,21 @@
 <Solution>
+  <Folder Name="/dependencies/">
+    <Project Path="../Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
+    <Project Path="../Fleet/src/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
+    <Project Path="../Fleet/src/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
+    <Project Path="../Fleet/src/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="../../BuildingBlocks/src/Rotamo.Application.Core/Rotamo.Application.Core.csproj" />
+    <Project Path="../../BuildingBlocks/src/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Domain.Core/Rotamo.Domain.Core.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Api/Rotamo.Infrastructure.Api.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="../../BuildingBlocks/src/Rotamo.Infrastructure.Persistence/Rotamo.Infrastructure.Persistence.csproj" />
+    <Project Path="../../Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="../../Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+    <Project Path="../../Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Rotamo.Rides.API/Rotamo.Rides.API.csproj" />

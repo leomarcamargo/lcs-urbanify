@@ -1,0 +1,12 @@
+[
+  {
+    "Name": "fleet",
+    "Projects": [
+      {
+        "Path": "..\\..\\Platform\\Rotamo.AppHost\\Rotamo.AppHost.csproj",
+        "Action": "Start",
+        "DebugTarget": "fleet"
+      }
+    ]
+  }
+]

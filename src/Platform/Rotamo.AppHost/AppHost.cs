@@ -1,4 +1,10 @@
+using Rotamo.AppHost.Enums;
+using Rotamo.AppHost.Profiles;
+
 var builder = DistributedApplication.CreateBuilder(args);
+
+// "--profile <name>" starts one service with only what it needs; the default starts everything (see RunProfiles).
+var profile = RunProfiles.FromArguments(args);
 
 // Local infrastructure. Every resource listens on a fixed host port, so tools and the generated Compose file can rely
 // on the same addresses. Image tags are pinned: a new tag is a reviewed change.
@@ -14,10 +20,12 @@ var sql = builder.AddSqlServer("sql", sqlPassword, port: 14333)
     .WithDataVolume("rotamo-sql-data")
     .WithLifetime(ContainerLifetime.Persistent);
 
-var redis = builder.AddRedis("redis", port: 6380)
-    .WithImageTag("8.12.2")
-    .WithDataVolume("rotamo-redis-data")
-    .WithLifetime(ContainerLifetime.Persistent);
+var redis = profile.Includes(AppHostResource.Redis)
+    ? builder.AddRedis("redis", port: 6380)
+        .WithImageTag("8.12.2")
+        .WithDataVolume("rotamo-redis-data")
+        .WithLifetime(ContainerLifetime.Persistent)
+    : null;
 
 var rabbitMqUser = builder.AddParameter("rabbitmq-user", secret: true);
 var rabbitMqPassword = builder.AddParameter("rabbitmq-password", secret: true);
@@ -30,42 +38,54 @@ var rabbitMq = builder.AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword, p
 
 // Only the Blob service is used (profile photos, vehicle images, raw telemetry, receipts). The "blobs" resource is
 // what services reference, and it carries the health check shown in the dashboard.
-builder.AddAzureStorage("storage")
-    .RunAsEmulator(azurite => azurite
-        .WithBlobPort(10000)
-        .WithDataVolume("rotamo-azurite-data")
-        .WithLifetime(ContainerLifetime.Persistent))
-    .AddBlobs("blobs");
+if (profile.Includes(AppHostResource.Storage))
+{
+    builder.AddAzureStorage("storage")
+        .RunAsEmulator(azurite => azurite
+            .WithBlobPort(10000)
+            .WithDataVolume("rotamo-azurite-data")
+            .WithLifetime(ContainerLifetime.Persistent))
+        .AddBlobs("blobs");
+}
 
 // Mailpit keeps no data between runs: it only captures the e-mails sent during a session. The integration already
 // adds its /readyz health check.
-builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
+if (profile.Includes(AppHostResource.MailPit))
+{
+    builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
+}
 
 // Identity and secrets run from project images (infra/keycloak and infra/openbao) and keep no data: the realm and the
 // seed are baked into the images, so every start is identical and needs no manual step.
 //
 // KC_HOSTNAME fixes the public issuer, while the backchannel stays dynamic so services in containers can reach
 // Keycloak by its internal address. The management endpoint (host port 19000) serves the health checks.
-var keycloakAdminUser = builder.AddParameter("keycloak-admin-user", secret: true);
-var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
+if (profile.Includes(AppHostResource.Keycloak))
+{
+    var keycloakAdminUser = builder.AddParameter("keycloak-admin-user", secret: true);
+    var keycloakAdminPassword = builder.AddParameter("keycloak-admin-password", secret: true);
 
-builder.AddDockerfile("keycloak", "../../../infra/keycloak")
-    .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
-    .WithHttpEndpoint(port: 19000, targetPort: 9000, name: "management")
-    .WithArgs("start-dev", "--import-realm")
-    .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdminUser)
-    .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
-    .WithEnvironment("KC_HEALTH_ENABLED", "true")
-    .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
-    .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
-    .WithHttpHealthCheck("/health/ready", endpointName: "management");
+    builder.AddDockerfile("keycloak", "../../../infra/keycloak")
+        .WithHttpEndpoint(port: 18080, targetPort: 8080, name: "http")
+        .WithHttpEndpoint(port: 19000, targetPort: 9000, name: "management")
+        .WithArgs("start-dev", "--import-realm")
+        .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", keycloakAdminUser)
+        .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", keycloakAdminPassword)
+        .WithEnvironment("KC_HEALTH_ENABLED", "true")
+        .WithEnvironment("KC_HOSTNAME", "http://localhost:18080")
+        .WithEnvironment("KC_HOSTNAME_BACKCHANNEL_DYNAMIC", "true")
+        .WithHttpHealthCheck("/health/ready", endpointName: "management");
+}
 
-var openBaoRootToken = builder.AddParameter("openbao-root-token", secret: true);
+if (profile.Includes(AppHostResource.OpenBao))
+{
+    var openBaoRootToken = builder.AddParameter("openbao-root-token", secret: true);
 
-builder.AddDockerfile("openbao", "../../../infra/openbao")
-    .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
-    .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
-    .WithHttpHealthCheck("/v1/sys/health");
+    builder.AddDockerfile("openbao", "../../../infra/openbao")
+        .WithHttpEndpoint(port: 8200, targetPort: 8200, name: "http")
+        .WithEnvironment("BAO_DEV_ROOT_TOKEN_ID", openBaoRootToken)
+        .WithHttpHealthCheck("/v1/sys/health");
+}
 
 // Rotamo.Setup runs once per start and exits: it creates one database and one SQL login per service, applies the
 // migrations of the services in the active profile and declares the broker topology. Services must wait for it with
@@ -91,26 +111,34 @@ foreach (var service in new[] { "accounts", "fleet", "rides", "billing", "paymen
     loginPasswords.Add(service, loginPassword);
 }
 
-// Services. Each one connects with its own SQL login and starts after Setup has finished.
-setup
-    .WithEnvironment("Setup__ActiveServices__0", "fleet")
-    .WithEnvironment("Setup__ActiveServices__1", "rides");
+for (var index = 0; index < profile.Services.Count; index++)
+{
+    setup.WithEnvironment($"Setup__ActiveServices__{index}", profile.Services[index]);
+}
 
-var fleet = builder.AddDotnetProject("fleet", "../../Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
-    .WithReference(ServiceDatabase("fleet"))
-    .WaitForCompletion(setup)
-    .WithHttpHealthCheck("/health");
+// Services. Each one connects with its own SQL login and starts after Setup has finished. A profile that runs a
+// service also runs the services and resources it depends on, so the references below are never null.
+var fleet = profile.Runs("fleet")
+    ? builder.AddDotnetProject("fleet", "../../Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
+        .WithReference(ServiceDatabase("fleet"))
+        .WaitForCompletion(setup)
+        .WithHttpHealthCheck("/health")
+    : null;
 
-builder.AddDotnetProject("rides", "../../Services/Rides/src/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
-    .WithReference(ServiceDatabase("rides"))
-    .WithReference(redis)
-    .WithReference(fleet)
-    .WaitForCompletion(setup)
-    .WaitFor(redis)
-    .WaitFor(fleet)
-    .WithHttpHealthCheck("/health");
+if (profile.Runs("rides"))
+{
+    builder.AddDotnetProject("rides", "../../Services/Rides/src/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
+        .WithReference(ServiceDatabase("rides"))
+        .WithReference(redis!)
+        .WithReference(fleet!)
+        .WaitForCompletion(setup)
+        .WaitFor(redis!)
+        .WaitFor(fleet!)
+        .WithHttpHealthCheck("/health");
+}
 
 await builder.Build().RunAsync().ConfigureAwait(false);
+return;
 
 // The "<service>-db" connection string of one service: its own database, reached with its own login.
 IResourceBuilder<IResourceWithConnectionString> ServiceDatabase(string service)
