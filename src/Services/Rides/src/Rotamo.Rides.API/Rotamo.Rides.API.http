@@ -1,0 +1,29 @@
+@host = http://localhost:5103
+@rideId = 00000000-0000-0000-0000-000000000000
+@vehicleId = 00000000-0000-0000-0000-000000000000
+
+### List rides
+GET {{host}}/rides
+Accept: application/json
+
+### Get a ride
+GET {{host}}/rides/{{rideId}}
+Accept: application/json
+
+### List the rides of a vehicle
+GET {{host}}/rides/vehicle/{{vehicleId}}
+Accept: application/json
+
+### Start a ride
+POST {{host}}/rides
+Content-Type: application/json
+
+{
+  "vehicleId": "{{vehicleId}}"
+}
+
+### Finish a ride
+PATCH {{host}}/rides/{{rideId}}/finish
+
+### Cancel a ride
+PATCH {{host}}/rides/{{rideId}}/cancel

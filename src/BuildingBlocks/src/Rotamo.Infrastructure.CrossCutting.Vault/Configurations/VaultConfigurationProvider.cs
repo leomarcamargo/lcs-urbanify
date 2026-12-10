@@ -20,7 +20,10 @@ public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposa
     /// <param name="options">The vault settings.</param>
     /// <param name="reader">The secret reader.</param>
     /// <param name="reloadFailed">Called when a periodic reload fails.</param>
-    public VaultConfigurationProvider(VaultOptions options, IVaultSecretReader reader, Action<Exception>? reloadFailed = null)
+    public VaultConfigurationProvider(
+        VaultOptions options,
+        IVaultSecretReader reader,
+        Action<Exception>? reloadFailed = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(reader);

@@ -77,5 +77,8 @@ internal sealed partial class DatabaseProvisioningStep(
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Database {Database} and login {Login} are ready.")]
-    private static partial void LogProvisioned(ILogger logger, string database, string login);
+    private static partial void LogProvisioned(
+        ILogger logger,
+        string database,
+        string login);
 }

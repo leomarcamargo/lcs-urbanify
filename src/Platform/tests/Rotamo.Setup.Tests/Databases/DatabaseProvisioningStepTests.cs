@@ -48,7 +48,9 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
         await Should.NotThrowAsync(() => connection.OpenAsync(TestContext.Current.CancellationToken));
     }
 
-    private static string PasswordOf(string service, string suffix) => $"P@ssw0rd-{service}'{suffix}";
+    private static string PasswordOf(
+        string service,
+        string suffix) => $"P@ssw0rd-{service}'{suffix}";
 
     private DatabaseProvisioningStep CreateStep(string passwordSuffix = "")
     {
@@ -64,7 +66,9 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
             NullLogger<DatabaseProvisioningStep>.Instance);
     }
 
-    private string LoginConnectionString(string service, string passwordSuffix = "")
+    private string LoginConnectionString(
+        string service,
+        string passwordSuffix = "")
     {
         var builder = new SqlConnectionStringBuilder(_sql.GetConnectionString())
         {
@@ -75,7 +79,9 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
         return builder.ConnectionString;
     }
 
-    private static async Task<string?> ScalarAsync(SqlConnection connection, string sql)
+    private static async Task<string?> ScalarAsync(
+        SqlConnection connection,
+        string sql)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = sql;

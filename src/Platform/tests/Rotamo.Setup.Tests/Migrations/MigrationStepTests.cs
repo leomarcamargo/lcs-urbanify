@@ -31,6 +31,8 @@ public sealed class MigrationStepTests
         await Should.NotThrowAsync(() => step.RunAsync(TestContext.Current.CancellationToken));
     }
 
-    private static MigrationStep Create(IEnumerable<IServiceMigration> migrations, params string[] active) =>
+    private static MigrationStep Create(
+        IEnumerable<IServiceMigration> migrations,
+        params string[] active) =>
         new(migrations, Microsoft.Extensions.Options.Options.Create(new SetupOptions { ActiveServices = active }), NullLogger<MigrationStep>.Instance);
 }

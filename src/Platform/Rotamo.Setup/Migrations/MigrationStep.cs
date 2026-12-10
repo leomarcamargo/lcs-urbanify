@@ -43,10 +43,14 @@ internal sealed partial class MigrationStep(
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Migrations of {Service} applied.")]
-    private static partial void LogApplied(ILogger logger, string service);
+    private static partial void LogApplied(
+        ILogger logger,
+        string service);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Migrations of {Service} skipped: not in the active profile.")]
-    private static partial void LogSkipped(ILogger logger, string service);
+    private static partial void LogSkipped(
+        ILogger logger,
+        string service);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No service migrations to apply.")]
     private static partial void LogNothingToApply(ILogger logger);

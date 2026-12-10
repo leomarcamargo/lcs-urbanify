@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Rotamo.Infrastructure.Persistence.Abstractions;
+using Rotamo.Domain.Core.Abstractions;
 
 namespace Rotamo.Infrastructure.Persistence.Interceptors;
 
@@ -12,7 +12,9 @@ namespace Rotamo.Infrastructure.Persistence.Interceptors;
 public sealed class AuditSaveChangesInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
 {
     /// <inheritdoc />
-    public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result)
     {
         ArgumentNullException.ThrowIfNull(eventData);
 

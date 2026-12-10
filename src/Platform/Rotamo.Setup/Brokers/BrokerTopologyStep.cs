@@ -52,5 +52,9 @@ internal sealed partial class BrokerTopologyStep(
     private static partial void LogEmpty(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Declared {Exchanges} exchanges, {Queues} queues and {Bindings} bindings.")]
-    private static partial void LogDeclared(ILogger logger, int exchanges, int queues, int bindings);
+    private static partial void LogDeclared(
+        ILogger logger,
+        int exchanges,
+        int queues,
+        int bindings);
 }

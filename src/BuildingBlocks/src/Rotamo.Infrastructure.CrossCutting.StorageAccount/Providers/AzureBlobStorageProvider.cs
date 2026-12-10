@@ -2,8 +2,7 @@ using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
-using Rotamo.Infrastructure.Core.Abstractions;
-using Rotamo.Infrastructure.Core.Enums;
+using Rotamo.Infrastructure.Core.Storages;
 
 namespace Rotamo.Infrastructure.CrossCutting.StorageAccount.Providers;
 
@@ -13,10 +12,17 @@ namespace Rotamo.Infrastructure.CrossCutting.StorageAccount.Providers;
 /// </summary>
 /// <param name="serviceClient">The blob service client, normally registered by the Aspire integration.</param>
 /// <param name="timeProvider">The clock used to compute the SAS expiry.</param>
-public sealed class AzureBlobStorageProvider(BlobServiceClient serviceClient, TimeProvider timeProvider) : IStorageProvider
+public sealed class AzureBlobStorageProvider(
+    BlobServiceClient serviceClient,
+    TimeProvider timeProvider) : IStorageProvider
 {
     /// <inheritdoc />
-    public async Task UploadAsync(string container, string name, Stream content, string contentType, CancellationToken cancellationToken = default)
+    public async Task UploadAsync(
+        string container,
+        string name,
+        Stream content,
+        string contentType,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
 
@@ -28,7 +34,10 @@ public sealed class AzureBlobStorageProvider(BlobServiceClient serviceClient, Ti
     }
 
     /// <inheritdoc />
-    public async Task<Stream?> DownloadAsync(string container, string name, CancellationToken cancellationToken = default)
+    public async Task<Stream?> DownloadAsync(
+        string container,
+        string name,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -42,7 +51,10 @@ public sealed class AzureBlobStorageProvider(BlobServiceClient serviceClient, Ti
     }
 
     /// <inheritdoc />
-    public async Task<bool> DeleteAsync(string container, string name, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(
+        string container,
+        string name,
+        CancellationToken cancellationToken = default)
     {
         var response = await serviceClient.GetBlobContainerClient(container).GetBlobClient(name)
             .DeleteIfExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -50,7 +62,11 @@ public sealed class AzureBlobStorageProvider(BlobServiceClient serviceClient, Ti
     }
 
     /// <inheritdoc />
-    public Uri CreateSignedUrl(string container, string name, StorageAccess access, TimeSpan validity)
+    public Uri CreateSignedUrl(
+        string container,
+        string name,
+        StorageAccess access,
+        TimeSpan validity)
     {
         if (validity <= TimeSpan.Zero)
         {

@@ -3,7 +3,10 @@ using Rotamo.Setup.Abstractions;
 
 namespace Rotamo.Setup.Tests.Fakes;
 
-internal sealed class FakeStep(string name, List<string> calls, bool fail = false) : ISetupStep
+internal sealed class FakeStep(
+    string name,
+    List<string> calls,
+    bool fail = false) : ISetupStep
 {
     public string Name => name;
 

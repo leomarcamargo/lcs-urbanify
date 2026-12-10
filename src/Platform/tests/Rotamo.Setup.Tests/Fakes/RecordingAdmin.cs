@@ -7,19 +7,27 @@ internal sealed class RecordingAdmin : IBrokerAdmin
 {
     public List<string> Calls { get; } = [];
 
-    public Task DeclareExchangeAsync(string name, CancellationToken cancellationToken)
+    public Task DeclareExchangeAsync(
+        string name,
+        CancellationToken cancellationToken)
     {
         Calls.Add($"exchange {name}");
         return Task.CompletedTask;
     }
 
-    public Task DeclareQueueAsync(string name, CancellationToken cancellationToken)
+    public Task DeclareQueueAsync(
+        string name,
+        CancellationToken cancellationToken)
     {
         Calls.Add($"queue {name}");
         return Task.CompletedTask;
     }
 
-    public Task BindAsync(string exchange, string queue, string routingKey, CancellationToken cancellationToken)
+    public Task BindAsync(
+        string exchange,
+        string queue,
+        string routingKey,
+        CancellationToken cancellationToken)
     {
         Calls.Add($"bind {exchange} {queue} {routingKey}");
         return Task.CompletedTask;

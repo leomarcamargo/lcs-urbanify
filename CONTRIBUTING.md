@@ -63,6 +63,7 @@ These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.Servi
 - **One type per file**, named after the type. This includes small helpers and test fakes; do not nest them.
 - **Nothing loose in the project root** besides the entry point (`Program.cs`) and the project file.
 - **Folders by role, always in the plural**: interfaces in `Abstractions/`, option classes in `Options/`, extension methods in `Extensions/`, enums in `Enums/`, and one folder per responsibility for the rest (`Databases/`, `Brokers/`, `Interceptors/`, ...).
+- **`Rotamo.Infrastructure.Core` is the exception: folders by context** (`Correlations/`, `Storages/`). The contract, implementation and enums of one subject stay together.
 - **Namespaces follow folders.**
 - **Test projects mirror the folders** of the code they test, with fakes in `Fakes/`.
 

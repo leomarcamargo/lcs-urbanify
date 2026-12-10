@@ -43,11 +43,15 @@ internal sealed partial class SetupRunner(
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Setup step started: {Step}.")]
-    private static partial void LogStarting(ILogger logger, string step);
+    private static partial void LogStarting(
+        ILogger logger,
+        string step);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Setup completed.")]
     private static partial void LogCompleted(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Setup failed.")]
-    private static partial void LogFailed(ILogger logger, Exception exception);
+    private static partial void LogFailed(
+        ILogger logger,
+        Exception exception);
 }

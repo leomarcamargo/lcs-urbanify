@@ -1,5 +1,3 @@
-using Rotamo.Infrastructure.Core.Abstractions;
-
 namespace Rotamo.Infrastructure.Core.Correlations;
 
 /// <summary>An <see cref="ICorrelationContext"/> that flows with the asynchronous call chain.</summary>

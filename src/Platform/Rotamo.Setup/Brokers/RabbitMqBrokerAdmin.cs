@@ -7,11 +7,15 @@ namespace Rotamo.Setup.Brokers;
 internal sealed class RabbitMqBrokerAdmin(IChannel channel) : IBrokerAdmin
 {
     /// <inheritdoc />
-    public Task DeclareExchangeAsync(string name, CancellationToken cancellationToken) =>
+    public Task DeclareExchangeAsync(
+        string name,
+        CancellationToken cancellationToken) =>
         channel.ExchangeDeclareAsync(name, ExchangeType.Topic, durable: true, cancellationToken: cancellationToken);
 
     /// <inheritdoc />
-    public Task DeclareQueueAsync(string name, CancellationToken cancellationToken) =>
+    public Task DeclareQueueAsync(
+        string name,
+        CancellationToken cancellationToken) =>
         channel.QueueDeclareAsync(
             name,
             durable: true,
@@ -21,6 +25,10 @@ internal sealed class RabbitMqBrokerAdmin(IChannel channel) : IBrokerAdmin
             cancellationToken: cancellationToken);
 
     /// <inheritdoc />
-    public Task BindAsync(string exchange, string queue, string routingKey, CancellationToken cancellationToken) =>
+    public Task BindAsync(
+        string exchange,
+        string queue,
+        string routingKey,
+        CancellationToken cancellationToken) =>
         channel.QueueBindAsync(queue, exchange, routingKey, cancellationToken: cancellationToken);
 }

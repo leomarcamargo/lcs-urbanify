@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The base of every service domain: what an entity or a domain rule needs and holds for any service. It has no
+    dependency, and nothing here names a business concept.
+  -->
+
+</Project>

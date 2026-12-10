@@ -15,7 +15,9 @@ public static class VaultConfigurationExtensions
     /// <param name="builder">The configuration builder, with the <c>Vault</c> section already added.</param>
     /// <param name="reloadFailed">Called when a periodic reload fails, for example to log it.</param>
     /// <returns>The same builder, for chaining.</returns>
-    public static IConfigurationBuilder AddVault(this IConfigurationBuilder builder, Action<Exception>? reloadFailed = null)
+    public static IConfigurationBuilder AddVault(
+        this IConfigurationBuilder builder,
+        Action<Exception>? reloadFailed = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
 

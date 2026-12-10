@@ -4,7 +4,7 @@
 
 Urbanify is an innovative **nano vehicle rental solution**, allowing drivers to rent vehicles and pay according to usage time (minutes, hours, or days) with full flexibility.
 
-The system is built with **.NET 9** and orchestrated with **.NET Aspire**, which manages all dependencies, configuration, and service discovery automatically.
+The system is built with **.NET 11** and orchestrated with **.NET Aspire**, which manages all dependencies, configuration, and service discovery automatically.
 This eliminates the need for manual environment variable configuration or external service setup.
 
 ---
@@ -32,7 +32,7 @@ The project architecture is documented using the **C4 Model**, covering the **Co
 
 ## ⚙️ Technologies
 
-- **.NET 9**
+- **.NET 11**
 - **.NET Aspire** (distributed application model)
 - **ASP.NET Core Web API**
 - **SQL Server** (started and orchestrated automatically by Aspire)
@@ -42,14 +42,9 @@ The project architecture is documented using the **C4 Model**, covering the **Co
 
 ## 📋 Prerequisites
 
-Make sure you have installed:
-
-- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-- [Visual Studio 2022](https://visualstudio.microsoft.com/) (17.10 or later) **or**
-  [Visual Studio Code](https://code.visualstudio.com/) with C# Dev Kit extension
-
-> No manual database, Redis, or environment configuration is required.
-> Aspire will handle dependencies automatically.
+- .NET 11 SDK (11.0.100 or later)
+- Docker Desktop (or Podman), running
+- Optionally, the Aspire CLI
 
 ---
 
@@ -58,32 +53,31 @@ Make sure you have installed:
 From the root folder, run the Aspire AppHost:
 
 ```bash
-dotnet run --project LCS.Urbanify.AppHost
+dotnet run --project src/Platform/Rotamo.AppHost
 ```
 
-This will start all required services:
+It starts the local infrastructure, runs `Rotamo.Setup` once (databases, logins and migrations) and then the services:
 
-- **Rides.API**
-- **Vehicles.API**
-- **SQL Server container** for persistence
-- **Redis container** for distributed locking
+| Service | Address |
+|---|---|
+| Fleet API (formerly Vehicles) | http://localhost:5102 |
+| Rides API | http://localhost:5103 |
 
-Service discovery, connection strings, and orchestration are fully managed by **.NET Aspire**.
+Each API has an `.http` file with example requests. The first run asks for a few secret parameters in the dashboard;
+see [docs/runbook/local-dev.md](docs/runbook/local-dev.md).
 
 ---
 
 ## 📂 Project Structure
 
 ```
-/docs
-  /diagrams/images   # C4 model diagrams (context, container)
-
 /src
-  /LCS.Urbanify.AppHost         # Aspire orchestrator
-  /LCS.Urbanify.Core.LIB        # Shared library
-  /LCS.Urbanify.Rides.API       # API for managing rentals/trips
-  /LCS.Urbanify.Vehicles.API    # API for managing vehicles
-  /LCS.Urbanify.ServiceDefaults # Cross-cutting Aspire configuration
+  /Platform        # AppHost, ServiceDefaults and the one-shot Setup
+  /BuildingBlocks  # shared technical libraries
+  /Services/Fleet  # vehicles: Domain, Application, Infrastructure.Data, API and tests
+  /Services/Rides  # rides: Domain, Application, Infrastructure.Data, API and tests
+/infra             # Keycloak and OpenBao images
+/docs              # runbook and C4 diagrams
 ```
 
 ---
