@@ -10,6 +10,7 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Docker" Version="17.0.1" />
+    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.SqlServer" Version="17.0.1" />
@@ -44,6 +45,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
   </ItemGroup>
 
   <!-- Messaging, caching, locking, storage and secrets -->

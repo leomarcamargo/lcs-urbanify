@@ -56,6 +56,16 @@ The scope is the area of the change, in kebab-case:
 
 `platform`, `building-blocks`, `fleet`, `rides`, `accounts`, `billing`, `payments`, `notifications`, `gateway`, `backoffice`, `messaging`, `integrations`, `simulator`, `ci`, `ai`, `docs`.
 
+## Code organization
+
+These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.ServiceDefaults`, which are standard Aspire projects that are not expected to grow.
+
+- **One type per file**, named after the type. This includes small helpers and test fakes; do not nest them.
+- **Nothing loose in the project root** besides the entry point (`Program.cs`) and the project file.
+- **Folders by role, always in the plural**: interfaces in `Abstractions/`, option classes in `Options/`, extension methods in `Extensions/`, enums in `Enums/`, and one folder per responsibility for the rest (`Databases/`, `Brokers/`, `Interceptors/`, ...).
+- **Namespaces follow folders.**
+- **Test projects mirror the folders** of the code they test, with fakes in `Fakes/`.
+
 ## Pull requests
 
 - One pull request per story, opened from the story branch to `main`.

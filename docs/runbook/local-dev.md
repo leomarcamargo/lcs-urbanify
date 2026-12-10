@@ -25,6 +25,12 @@ dotnet user-secrets set Parameters:keycloak-admin-password 'Admin#Dev1' --projec
 dotnet user-secrets set Parameters:openbao-root-token rotamo-dev-root-token --project src/Platform/Rotamo.AppHost
 ```
 
+### SQL Server logins
+
+`Rotamo.Setup` runs on every start, creates one database (`<service>-db`) and one login (`<service>`) per service, and
+then exits. The login passwords are the `sql-login-<service>-password` parameters. The AppHost generates them on the
+first run and keeps them in its user secrets, so no manual step is needed.
+
 ### Keycloak realm `rotamo`
 
 Admin console: <http://localhost:18080> (user and password from the parameters above, realm `master`).

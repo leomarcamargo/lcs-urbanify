@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/src/Rotamo.Contracts/Rotamo.Contracts.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.Core/Rotamo.Infrastructure.Core.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.Redis/Rotamo.Infrastructure.CrossCutting.Redis.csproj" />
     <Project Path="src/BuildingBlocks/src/Rotamo.Infrastructure.CrossCutting.StorageAccount/Rotamo.Infrastructure.CrossCutting.StorageAccount.csproj" />
@@ -10,5 +11,7 @@
   <Folder Name="/Platform/">
     <Project Path="src/Platform/Rotamo.AppHost/Rotamo.AppHost.csproj" />
     <Project Path="src/Platform/Rotamo.ServiceDefaults/Rotamo.ServiceDefaults.csproj" />
+    <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
+    <Project Path="src/Platform/tests/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
   </Folder>
 </Solution>
