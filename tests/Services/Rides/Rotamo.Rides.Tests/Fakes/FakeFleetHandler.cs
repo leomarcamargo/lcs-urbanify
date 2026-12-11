@@ -11,7 +11,7 @@ public sealed class FakeFleetHandler : HttpMessageHandler
 
     public Guid AddVehicle(string status = "Available")
     {
-        var id = Guid.NewGuid();
+        var id = Guid.CreateVersion7();
         _statuses[id] = status;
         return id;
     }
@@ -20,8 +20,8 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        // The only route Rides calls: GET /vehicles/{id}/status.
-        var vehicleId = Guid.Parse(request.RequestUri!.Segments[2].TrimEnd('/'));
+        // The only route Rides calls: GET /api/v1/vehicles/{id}/status.
+        var vehicleId = Guid.Parse(request.RequestUri!.Segments[4].TrimEnd('/'));
         var response = _statuses.TryGetValue(vehicleId, out var status)
             ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { status }) }
             : new HttpResponseMessage(HttpStatusCode.NotFound);

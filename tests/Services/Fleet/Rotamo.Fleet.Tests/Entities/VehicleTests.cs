@@ -38,17 +38,35 @@ public sealed class VehicleTests
     }
 
     [Fact]
+    public void Update_ShouldChangeTheRegistrationDataAndKeepTheStatus()
+    {
+        var vehicle = VehicleIn(VehicleStatus.Reserved);
+
+        vehicle.Update("XYZ-9876", "Sedan", VehicleCategory.Premium, EnergyType.Combustion);
+
+        vehicle.Plate.ShouldBe("XYZ-9876");
+        vehicle.Model.ShouldBe("Sedan");
+        vehicle.Category.ShouldBe(VehicleCategory.Premium);
+        vehicle.EnergyType.ShouldBe(EnergyType.Combustion);
+        vehicle.Status.ShouldBe(VehicleStatus.Reserved);
+    }
+
+    [Fact]
     public void Reserve_WhenTheVehicleIsAvailable_ShouldHoldItForTheRide()
     {
         var vehicle = VehicleIn(VehicleStatus.Available);
         var rideId = Guid.CreateVersion7();
         var until = Deadline;
 
-        vehicle.Reserve(rideId, until, _timeProvider);
+        var reservation = vehicle.Reserve(rideId, until, _timeProvider);
 
         vehicle.Status.ShouldBe(VehicleStatus.Reserved);
         vehicle.RideId.ShouldBe(rideId);
         vehicle.ReservedUntil.ShouldBe(until);
+        reservation.RideId.ShouldBe(rideId);
+        reservation.VehicleId.ShouldBe(vehicle.Id);
+        reservation.ExpiresAt.ShouldBe(until);
+        reservation.Status.ShouldBe(ReservationStatus.Active);
     }
 
     [Theory]
@@ -86,9 +104,9 @@ public sealed class VehicleTests
     public void ConfirmRide_WhenTheVehicleIsReserved_ShouldPutItInRide()
     {
         var vehicle = VehicleIn(VehicleStatus.Reserved);
-        var rideId = vehicle.RideId;
+        var rideId = vehicle.RideId!.Value;
 
-        vehicle.ConfirmRide();
+        vehicle.ConfirmRide(rideId, _timeProvider);
 
         vehicle.Status.ShouldBe(VehicleStatus.InRide);
         vehicle.RideId.ShouldBe(rideId);
@@ -101,7 +119,25 @@ public sealed class VehicleTests
     [InlineData(VehicleStatus.Maintenance)]
     [InlineData(VehicleStatus.Unavailable)]
     public void ConfirmRide_WhenTheVehicleIsNotReserved_ShouldRefuseAndChangeNothing(VehicleStatus status) =>
-        ShouldRefuse(status, vehicle => vehicle.ConfirmRide());
+        ShouldRefuse(status, vehicle => vehicle.ConfirmRide(vehicle.RideId ?? Guid.CreateVersion7(), _timeProvider));
+
+    [Fact]
+    public void ConfirmRide_WhenAnotherRideHoldsTheVehicle_ShouldRefuseAndChangeNothing() =>
+        ShouldRefuse(VehicleStatus.Reserved, vehicle => vehicle.ConfirmRide(Guid.CreateVersion7(), _timeProvider));
+
+    [Fact]
+    public void ConfirmRide_WhenTheReservationExpired_ShouldRefuseAndChangeNothing() =>
+        ShouldRefuse(VehicleStatus.Reserved, vehicle =>
+        {
+            _timeProvider.Advance(TimeSpan.FromMinutes(5));
+            vehicle.ConfirmRide(vehicle.RideId!.Value, _timeProvider);
+        });
+
+    [Theory]
+    [InlineData(VehicleStatus.Reserved)]
+    [InlineData(VehicleStatus.InRide)]
+    public void Release_WhenAnotherRideHoldsTheVehicle_ShouldRefuseAndChangeNothing(VehicleStatus status) =>
+        ShouldRefuse(status, vehicle => vehicle.Release(Guid.CreateVersion7()));
 
     [Theory]
     [InlineData(VehicleStatus.Reserved)]
@@ -110,7 +146,7 @@ public sealed class VehicleTests
     {
         var vehicle = VehicleIn(status);
 
-        vehicle.Release();
+        vehicle.Release(vehicle.RideId!.Value);
 
         vehicle.Status.ShouldBe(VehicleStatus.Available);
         vehicle.RideId.ShouldBeNull();
@@ -122,7 +158,7 @@ public sealed class VehicleTests
     [InlineData(VehicleStatus.Maintenance)]
     [InlineData(VehicleStatus.Unavailable)]
     public void Release_WhenNoRideHoldsTheVehicle_ShouldRefuseAndChangeNothing(VehicleStatus status) =>
-        ShouldRefuse(status, vehicle => vehicle.Release());
+        ShouldRefuse(status, vehicle => vehicle.Release(Guid.CreateVersion7()));
 
     [Theory]
     [InlineData(VehicleStatus.Available)]
@@ -207,8 +243,8 @@ public sealed class VehicleTests
                 break;
 
             case VehicleStatus.InRide:
-                vehicle.Reserve(Guid.CreateVersion7(), Deadline, _timeProvider);
-                vehicle.ConfirmRide();
+                var reservation = vehicle.Reserve(Guid.CreateVersion7(), Deadline, _timeProvider);
+                vehicle.ConfirmRide(reservation.RideId, _timeProvider);
                 break;
 
             case VehicleStatus.Maintenance:

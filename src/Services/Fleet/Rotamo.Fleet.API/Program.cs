@@ -1,5 +1,7 @@
 using Rotamo.Fleet.API.Endpoints;
+using Rotamo.Fleet.API.Jobs;
 using Rotamo.Fleet.Application.Extensions;
+using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Infrastructure.Data.Extensions;
 using Rotamo.Infrastructure.Api.Extensions;
 using Rotamo.ServiceDefaults;
@@ -11,6 +13,11 @@ builder.AddFleetData();
 builder.Services.AddFleetApplication();
 builder.Services.AddApiDefaults();
 builder.Services.AddOpenApi();
+builder.Services.AddOptions<ReservationOptions>()
+    .BindConfiguration(ReservationOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHostedService<ReservationExpiryJob>();
 
 var app = builder.Build();
 
@@ -21,5 +28,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapDefaultEndpoints();
 app.MapVehicleEndpoints();
+app.MapReservationEndpoints();
 
 await app.RunAsync();

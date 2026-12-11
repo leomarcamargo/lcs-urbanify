@@ -53,7 +53,7 @@ To try it, send the "Create a vehicle" request of
 Code with the REST Client extension, then list the vehicles:
 
 ```shell
-curl http://localhost:5102/vehicles
+curl http://localhost:5102/api/v1/vehicles
 ```
 
 Each API has an `.http` file with its requests. Ports, profiles, Docker Compose and demo users are in

@@ -1,11 +1,12 @@
 using Rotamo.Domain.Core.Abstractions;
+using Rotamo.Domain.Core.Entities;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Fleet.Domain.Enums;
 
 namespace Rotamo.Fleet.Domain.Entities;
 
 /// <summary>A vehicle of the fleet.</summary>
-public sealed class Vehicle : IAuditable
+public sealed class Vehicle : AuditableEntity, IVersioned
 {
     // Used by Entity Framework.
     private Vehicle()
@@ -37,10 +38,7 @@ public sealed class Vehicle : IAuditable
     public DateTimeOffset? ReservedUntil { get; private set; }
 
     /// <inheritdoc />
-    public DateTimeOffset CreatedAt { get; private set; }
-
-    /// <inheritdoc />
-    public DateTimeOffset? UpdatedAt { get; private set; }
+    public byte[] RowVersion { get; private set; } = [];
 
     /// <summary>Creates an available vehicle.</summary>
     /// <param name="plate">The license plate.</param>
@@ -54,14 +52,7 @@ public sealed class Vehicle : IAuditable
         VehicleCategory category,
         EnergyType energyType)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(plate);
-        ArgumentException.ThrowIfNullOrWhiteSpace(model);
-
-        if (!Enum.IsDefined(category))
-            throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown category.");
-
-        if (!Enum.IsDefined(energyType))
-            throw new ArgumentOutOfRangeException(nameof(energyType), energyType, "Unknown energy type.");
+        EnsureRegistrationData(plate, model, category, energyType);
 
         return new Vehicle
         {
@@ -74,12 +65,32 @@ public sealed class Vehicle : IAuditable
         };
     }
 
+    /// <summary>Changes the registration data. The status does not matter and does not change.</summary>
+    /// <param name="plate">The license plate.</param>
+    /// <param name="model">The model.</param>
+    /// <param name="category">The class of the vehicle.</param>
+    /// <param name="energyType">What moves the vehicle.</param>
+    public void Update(
+        string plate,
+        string model,
+        VehicleCategory category,
+        EnergyType energyType)
+    {
+        EnsureRegistrationData(plate, model, category, energyType);
+
+        Plate = plate;
+        Model = model;
+        Category = category;
+        EnergyType = energyType;
+    }
+
     /// <summary>Holds an available vehicle for a ride.</summary>
     /// <param name="rideId">The ride that gets the vehicle.</param>
     /// <param name="until">When the reservation expires.</param>
     /// <param name="timeProvider">The clock.</param>
+    /// <returns>The record of the reservation.</returns>
     /// <exception cref="BusinessException">The vehicle is not available.</exception>
-    public void Reserve(
+    public Reservation Reserve(
         Guid rideId,
         DateTimeOffset until,
         TimeProvider timeProvider)
@@ -97,25 +108,45 @@ public sealed class Vehicle : IAuditable
         Status = VehicleStatus.Reserved;
         RideId = rideId;
         ReservedUntil = until;
+
+        return Reservation.Create(rideId, Id, until);
     }
 
     /// <summary>Starts the ride of a reserved vehicle.</summary>
-    /// <exception cref="BusinessException">The vehicle is not reserved.</exception>
-    public void ConfirmRide()
+    /// <param name="rideId">The ride that holds the vehicle.</param>
+    /// <param name="timeProvider">The clock.</param>
+    /// <exception cref="BusinessException">
+    /// The vehicle is not reserved, is reserved for another ride or the reservation expired.
+    /// </exception>
+    public void ConfirmRide(
+        Guid rideId,
+        TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
         if (Status != VehicleStatus.Reserved)
             throw Refused("start a ride");
+
+        EnsureHeldBy(rideId);
+
+        if (ReservedUntil <= timeProvider.GetUtcNow())
+            throw new BusinessException($"The reservation of vehicle '{Id}' for ride '{rideId}' expired");
 
         Status = VehicleStatus.InRide;
         ReservedUntil = null;
     }
 
     /// <summary>Frees a vehicle that is reserved or in a ride.</summary>
-    /// <exception cref="BusinessException">The vehicle is neither reserved nor in a ride.</exception>
-    public void Release()
+    /// <param name="rideId">The ride that holds the vehicle.</param>
+    /// <exception cref="BusinessException">
+    /// The vehicle is neither reserved nor in a ride, or another ride holds it.
+    /// </exception>
+    public void Release(Guid rideId)
     {
         if (Status is not (VehicleStatus.Reserved or VehicleStatus.InRide))
             throw Refused("be released");
+
+        EnsureHeldBy(rideId);
 
         Status = VehicleStatus.Available;
         RideId = null;
@@ -150,6 +181,28 @@ public sealed class Vehicle : IAuditable
             throw Refused("be activated");
 
         Status = VehicleStatus.Available;
+    }
+
+    private static void EnsureRegistrationData(
+        string plate,
+        string model,
+        VehicleCategory category,
+        EnergyType energyType)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(plate);
+        ArgumentException.ThrowIfNullOrWhiteSpace(model);
+
+        if (!Enum.IsDefined(category))
+            throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown category.");
+
+        if (!Enum.IsDefined(energyType))
+            throw new ArgumentOutOfRangeException(nameof(energyType), energyType, "Unknown energy type.");
+    }
+
+    private void EnsureHeldBy(Guid rideId)
+    {
+        if (RideId != rideId)
+            throw new BusinessException($"Vehicle '{Id}' is not held by ride '{rideId}'");
     }
 
     private BusinessException Refused(string action) =>

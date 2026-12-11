@@ -1,16 +1,16 @@
 # Fleet
 
-Owns the vehicles and their status. Formerly the Vehicles API.
+Owns the vehicles, their status and their reservations. Formerly the Vehicles API.
 
 ## Projects
 
 | Project | Content |
 |---|---|
-| `Rotamo.Fleet.Domain` | Entities, enums and the repository contract |
+| `Rotamo.Fleet.Domain` | Entities (`Vehicle`, `Reservation`), enums and the repository contract |
 | `Rotamo.Fleet.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators |
 | `Rotamo.Fleet.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
-| `Rotamo.Fleet.API` | HTTP endpoints, on port 5102 |
-| `Rotamo.Fleet.Tests` | Unit tests of the vehicle and endpoint tests against a SQL Server container |
+| `Rotamo.Fleet.API` | HTTP endpoints, on port 5102, and the job that releases expired reservations |
+| `Rotamo.Fleet.Tests` | Unit tests of the vehicle and the reservation, and endpoint tests against a SQL Server container |
 
 ## Vehicle states
 
@@ -26,20 +26,54 @@ refused with a `BusinessException` (409).
 | `MarkUnavailable` | `Available` | `Unavailable` |
 | `Activate` | `Maintenance`, `Unavailable` | `Available` |
 
-No endpoint calls these methods yet: reservations and the operator actions come in
-[#15](https://github.com/leomarcamargo/rotamo/issues/15), and Rides starts using them in
-[#18](https://github.com/leomarcamargo/rotamo/issues/18).
+`ConfirmRide` and `Release` also require the ride that holds the vehicle, and `ConfirmRide` refuses a reservation past
+its deadline. No endpoint calls `MarkUnavailable` yet.
+
+## Reservations
+
+A ride reserves a vehicle with its own identifier in the `Idempotency-Key` header, confirms the reservation when it
+starts and releases the vehicle when it ends. Rides starts calling these routes in
+[#18](https://github.com/leomarcamargo/rotamo/issues/18); until then the status in Fleet does not follow the rides.
+
+- **One winner.** The vehicle has a `rowversion`: of concurrent requests for it, only the first save succeeds and the
+  others get 409.
+- **One reservation per ride.** The ride is the key of the `Reservations` table. Repeating the request returns the same
+  response; after the reservation is released or expires, or on another vehicle, the key gets 409.
+- **Expiry.** A reservation that is not confirmed expires. A job in the API releases the vehicle, which stays
+  `Reserved` until the job runs.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Reservations:Duration` | `00:05:00` | How long a ride has to confirm |
+| `Reservations:SweepInterval` | `00:00:30` | How often the job runs |
+
+Both accept from 1 second to 1 day; the API does not start with a value outside that range.
 
 ## Endpoints
 
+All routes start with `/api/v1`. None requires authentication yet.
+
 | Method | Route | Errors |
 |---|---|---|
-| `GET` | `/vehicles` | |
+| `GET` | `/vehicles?status=&category=&energyType=&page=&pageSize=` | 400 |
 | `GET` | `/vehicles/{id}` | 404 |
 | `GET` | `/vehicles/{id}/status` | 404 |
-| `POST` | `/vehicles` | 400 (plate empty or over 15 characters, model empty or over 100 characters, category or energy type missing or unknown), 409 (plate already registered) |
+| `GET` | `/vehicles/{id}/telemetry/latest` | 404 |
+| `POST` | `/vehicles` | 400, 409 (plate already registered) |
+| `PUT` | `/vehicles/{id}` | 400, 404, 409 (plate already registered or concurrent change) |
+| `POST` | `/vehicles/{id}/maintenance` | 404, 409 (neither available nor unavailable) |
+| `DELETE` | `/vehicles/{id}/maintenance` | 404, 409 (neither in maintenance nor unavailable) |
+| `POST` | `/vehicles/{id}/reservations` | 400 (no `Idempotency-Key`), 404, 409 (vehicle not available, or the key no longer holds it) |
+| `PUT` | `/vehicles/{id}/reservations/{rideId}/confirmation` | 404 (no such reservation), 409 (released or expired) |
+| `DELETE` | `/vehicles/{id}/reservations/{rideId}` | 404 (vehicle), 409 (concurrent changes) |
 
-The category is `Economy`, `Comfort` or `Premium`; the energy type is `Electric` or `Combustion`.
+Confirming and releasing answer 204, also when repeated; releasing what the ride does not hold changes nothing.
+
+The list is ordered by plate and returns `items`, `page`, `pageSize` (default 20, at most 100) and `totalCount`.
+Telemetry is provisional: every vehicle reports 1000 km and 80% energy.
+
+Creating and editing take a plate of up to 15 characters, a model of up to 100, a category (`Economy`, `Comfort` or
+`Premium`) and an energy type (`Electric` or `Combustion`).
 
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
