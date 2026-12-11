@@ -11,6 +11,9 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : D
     /// <summary>The vehicles.</summary>
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
 
+    /// <summary>The reservations.</summary>
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,5 +21,6 @@ public sealed class FleetDbContext(DbContextOptions<FleetDbContext> options) : D
 
         modelBuilder.HasDefaultSchema("domain");
         modelBuilder.ApplyConfiguration(new VehicleConfiguration());
+        modelBuilder.ApplyConfiguration(new ReservationConfiguration());
     }
 }

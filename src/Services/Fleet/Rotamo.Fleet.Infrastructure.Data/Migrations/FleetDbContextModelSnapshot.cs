@@ -16,7 +16,7 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211112658_AddVehicleStateMachine";
+    public override string LastMigrationId => "20261211125159_AddVehicleReservations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,35 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("Rotamo.Fleet.Domain.Entities.Reservation", b =>
+            {
+                b.Property<Guid>("RideId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid>("VehicleId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.HasKey("RideId");
+
+                b.HasIndex("VehicleId");
+
+                b.ToTable("Reservations", "domain");
+            });
 
         modelBuilder.Entity("Rotamo.Fleet.Domain.Entities.Vehicle", b =>
             {
@@ -62,6 +91,12 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("RideId")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -75,7 +110,18 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Plate")
                     .IsUnique();
 
+                b.HasIndex("Status", "ReservedUntil");
+
                 b.ToTable("Vehicles", "domain");
+            });
+
+        modelBuilder.Entity("Rotamo.Fleet.Domain.Entities.Reservation", b =>
+            {
+                b.HasOne("Rotamo.Fleet.Domain.Entities.Vehicle", null)
+                    .WithMany()
+                    .HasForeignKey("VehicleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 #pragma warning restore 612, 618
     }

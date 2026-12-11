@@ -12,7 +12,7 @@ namespace Rotamo.Rides.API.Clients;
 /// <param name="httpClient">The client pointed at the Fleet service.</param>
 internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions _jsonSerializerOptions = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter() },
     };
@@ -28,10 +28,10 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content
-            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonOptions, cancellationToken);
+            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonSerializerOptions, cancellationToken);
 
         return body?.Status ?? throw new InvalidOperationException("Fleet returned an empty vehicle status.");
     }
 
-    private static Uri StatusUri(Guid vehicleId) => new($"/vehicles/{vehicleId}/status", UriKind.Relative);
+    private static Uri StatusUri(Guid vehicleId) => new($"/api/v1/vehicles/{vehicleId}/status", UriKind.Relative);
 }

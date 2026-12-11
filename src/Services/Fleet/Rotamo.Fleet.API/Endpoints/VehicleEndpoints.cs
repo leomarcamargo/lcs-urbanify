@@ -1,24 +1,33 @@
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Rotamo.Application.Core.Pagination;
+using Rotamo.Fleet.Application.Commands.ActivateVehicle;
 using Rotamo.Fleet.Application.Commands.CreateVehicle;
+using Rotamo.Fleet.Application.Commands.PutVehicleInMaintenance;
+using Rotamo.Fleet.Application.Commands.UpdateVehicle;
 using Rotamo.Fleet.Application.Dtos;
-using Rotamo.Fleet.Application.Queries.GetAllVehicles;
+using Rotamo.Fleet.Application.Queries.GetLatestTelemetry;
 using Rotamo.Fleet.Application.Queries.GetVehicleById;
 using Rotamo.Fleet.Application.Queries.GetVehicleStatus;
+using Rotamo.Fleet.Application.Queries.ListVehicles;
+using Rotamo.Fleet.Domain.Enums;
 
 namespace Rotamo.Fleet.API.Endpoints;
 
 /// <summary>The vehicle routes.</summary>
 internal static class VehicleEndpoints
 {
-    /// <summary>Maps <c>/vehicles</c>.</summary>
+    private const int DefaultPageSize = 20;
+
+    /// <summary>Maps <c>/api/v1/vehicles</c>.</summary>
     /// <param name="app">The route builder.</param>
     /// <returns>The same route builder, for chaining.</returns>
     public static IEndpointRouteBuilder MapVehicleEndpoints(this IEndpointRouteBuilder app)
     {
-        var vehicles = app.MapGroup("/vehicles");
+        var vehicles = app.MapGroup("/api/v1/vehicles");
 
-        vehicles.MapGet("/", GetAllAsync);
+        vehicles.MapGet("/", ListAsync)
+            .ProducesValidationProblem();
 
         vehicles.MapGet("/{id:guid}", GetByIdAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -26,17 +35,41 @@ internal static class VehicleEndpoints
         vehicles.MapGet("/{id:guid}/status", GetStatusAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        vehicles.MapGet("/{id:guid}/telemetry/latest", GetLatestTelemetryAsync)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         vehicles.MapPost("/", CreateAsync)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        vehicles.MapPut("/{id:guid}", UpdateAsync)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        vehicles.MapPost("/{id:guid}/maintenance", PutInMaintenanceAsync)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        vehicles.MapDelete("/{id:guid}/maintenance", ActivateAsync)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
         return app;
     }
 
-    private static async Task<Ok<IReadOnlyList<VehicleDto>>> GetAllAsync(
+    private static async Task<Ok<PagedResult<VehicleDto>>> ListAsync(
+        VehicleStatus? status,
+        VehicleCategory? category,
+        EnergyType? energyType,
+        int? page,
+        int? pageSize,
         IMediator mediator,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetAllVehiclesQuery(), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var query = new ListVehiclesQuery(status, category, energyType, page ?? 1, pageSize ?? DefaultPageSize);
+        return TypedResults.Ok(await mediator.Send(query, cancellationToken));
+    }
 
     private static async Task<Ok<VehicleDto>> GetByIdAsync(
         Guid id,
@@ -50,12 +83,38 @@ internal static class VehicleEndpoints
         CancellationToken cancellationToken) =>
         TypedResults.Ok(await mediator.Send(new GetVehicleStatusQuery(id), cancellationToken));
 
+    private static async Task<Ok<TelemetryDto>> GetLatestTelemetryAsync(
+        Guid id,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new GetLatestTelemetryQuery(id), cancellationToken));
+
     private static async Task<Created<VehicleDto>> CreateAsync(
         CreateVehicleCommand command,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
         var vehicle = await mediator.Send(command, cancellationToken);
-        return TypedResults.Created($"/vehicles/{vehicle.Id}", vehicle);
+        return TypedResults.Created($"/api/v1/vehicles/{vehicle.Id}", vehicle);
     }
+
+    private static async Task<Ok<VehicleDto>> UpdateAsync(
+        Guid id,
+        UpdateVehicleCommand command,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        // The route says which vehicle; an identifier in the body is ignored.
+        TypedResults.Ok(await mediator.Send(command with { Id = id }, cancellationToken));
+
+    private static async Task<Ok<VehicleDto>> PutInMaintenanceAsync(
+        Guid id,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new PutVehicleInMaintenanceCommand(id), cancellationToken));
+
+    private static async Task<Ok<VehicleDto>> ActivateAsync(
+        Guid id,
+        IMediator mediator,
+        CancellationToken cancellationToken) =>
+        TypedResults.Ok(await mediator.Send(new ActivateVehicleCommand(id), cancellationToken));
 }

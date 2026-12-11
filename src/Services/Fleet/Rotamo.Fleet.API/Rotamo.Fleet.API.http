@@ -1,20 +1,25 @@
 @host = http://localhost:5102
 @vehicleId = 00000000-0000-0000-0000-000000000000
+@rideId = 019a0000-0000-7000-8000-000000000001
 
 ### List vehicles
-GET {{host}}/vehicles
+GET {{host}}/api/v1/vehicles?status=Available&category=Economy&energyType=Electric&page=1&pageSize=20
 Accept: application/json
 
 ### Get a vehicle
-GET {{host}}/vehicles/{{vehicleId}}
+GET {{host}}/api/v1/vehicles/{{vehicleId}}
 Accept: application/json
 
 ### Get the status of a vehicle
-GET {{host}}/vehicles/{{vehicleId}}/status
+GET {{host}}/api/v1/vehicles/{{vehicleId}}/status
+Accept: application/json
+
+### Get the latest telemetry of a vehicle
+GET {{host}}/api/v1/vehicles/{{vehicleId}}/telemetry/latest
 Accept: application/json
 
 ### Create a vehicle
-POST {{host}}/vehicles
+POST {{host}}/api/v1/vehicles
 Content-Type: application/json
 
 {
@@ -23,3 +28,30 @@ Content-Type: application/json
   "category": "Economy",
   "energyType": "Electric"
 }
+
+### Edit a vehicle
+PUT {{host}}/api/v1/vehicles/{{vehicleId}}
+Content-Type: application/json
+
+{
+  "plate": "ABC-1234",
+  "model": "Compact Plus",
+  "category": "Comfort",
+  "energyType": "Electric"
+}
+
+### Put a vehicle in maintenance
+POST {{host}}/api/v1/vehicles/{{vehicleId}}/maintenance
+
+### Return a vehicle to the offer
+DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/maintenance
+
+### Reserve a vehicle for a ride
+POST {{host}}/api/v1/vehicles/{{vehicleId}}/reservations
+Idempotency-Key: {{rideId}}
+
+### Confirm the reservation (the ride started)
+PUT {{host}}/api/v1/vehicles/{{vehicleId}}/reservations/{{rideId}}/confirmation
+
+### Release the vehicle of a ride
+DELETE {{host}}/api/v1/vehicles/{{vehicleId}}/reservations/{{rideId}}
