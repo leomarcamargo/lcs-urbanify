@@ -26,11 +26,11 @@ public sealed class AzureBlobStorageProvider(
     {
         ArgumentNullException.ThrowIfNull(content);
 
-        var containerClient = blobServiceClient.GetBlobContainerClient(container);
-        await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+        var blobContainerClient = blobServiceClient.GetBlobContainerClient(container);
+        await blobContainerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
         var blobUploadOptions = new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } };
-        await containerClient.GetBlobClient(name).UploadAsync(content, blobUploadOptions, cancellationToken);
+        await blobContainerClient.GetBlobClient(name).UploadAsync(content, blobUploadOptions, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -69,9 +69,7 @@ public sealed class AzureBlobStorageProvider(
         TimeSpan validity)
     {
         if (validity <= TimeSpan.Zero)
-        {
             throw new ArgumentOutOfRangeException(nameof(validity), validity, "The validity must be positive.");
-        }
 
         var blobClient = blobServiceClient.GetBlobContainerClient(container).GetBlobClient(name);
         var permissions = access == StorageAccess.Read ? BlobSasPermissions.Read : BlobSasPermissions.Create | BlobSasPermissions.Write;

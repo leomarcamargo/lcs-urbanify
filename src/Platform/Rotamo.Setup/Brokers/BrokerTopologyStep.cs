@@ -26,22 +26,22 @@ internal sealed partial class BrokerTopologyStep(
             return;
         }
 
-        await using var session = await brokerSessionFactory(cancellationToken);
-        var admin = session.Admin;
+        await using var brokerSession = await brokerSessionFactory(cancellationToken);
+        var brokerAdmin = brokerSession.Admin;
 
         foreach (var exchange in topologyCatalog.Exchanges)
         {
-            await admin.DeclareExchangeAsync(exchange.Name, cancellationToken);
+            await brokerAdmin.DeclareExchangeAsync(exchange.Name, cancellationToken);
         }
 
         foreach (var queue in topologyCatalog.Queues)
         {
-            await admin.DeclareQueueAsync(queue.Name, cancellationToken);
+            await brokerAdmin.DeclareQueueAsync(queue.Name, cancellationToken);
         }
 
         foreach (var binding in topologyCatalog.Bindings)
         {
-            await admin.BindAsync(binding.Exchange, binding.Queue, binding.RoutingKey, cancellationToken);
+            await brokerAdmin.BindAsync(binding.Exchange, binding.Queue, binding.RoutingKey, cancellationToken);
         }
 
         LogDeclared(logger, topologyCatalog.Exchanges.Count, topologyCatalog.Queues.Count, topologyCatalog.Bindings.Count);

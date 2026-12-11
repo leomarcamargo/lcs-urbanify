@@ -11,28 +11,28 @@ namespace Rotamo.Setup.Tests.Migrations;
 /// <summary>Runs the registered service migrations against a real SQL Server container. Requires Docker.</summary>
 public sealed class ServiceMigrationTests : IAsyncLifetime
 {
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
+    private readonly MsSqlContainer _sqlContainer = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04").Build();
 
-    public async ValueTask InitializeAsync() => await _sql.StartAsync();
+    public async ValueTask InitializeAsync() => await _sqlContainer.StartAsync();
 
-    public async ValueTask DisposeAsync() => await _sql.DisposeAsync();
+    public async ValueTask DisposeAsync() => await _sqlContainer.DisposeAsync();
 
     [Fact]
     public async Task MigrateAsync_ShouldCreateTheTablesOfEachServiceInItsOwnDatabase()
     {
         var builder = Host.CreateApplicationBuilder();
-        builder.Configuration["ConnectionStrings:sql"] = _sql.GetConnectionString();
+        builder.Configuration["ConnectionStrings:sql"] = _sqlContainer.GetConnectionString();
         builder.Configuration["ConnectionStrings:rabbitmq"] = "amqp://localhost";
         builder.AddSetup();
         using var host = builder.Build();
-        var migrations = host.Services.GetServices<IServiceMigration>().ToList();
+        var serviceMigrations = host.Services.GetServices<IServiceMigration>().ToList();
 
-        foreach (var migration in migrations)
+        foreach (var serviceMigration in serviceMigrations)
         {
-            await migration.MigrateAsync(TestContext.Current.CancellationToken);
+            await serviceMigration.MigrateAsync(TestContext.Current.CancellationToken);
         }
 
-        migrations.Select(migration => migration.Service).ShouldBe(["fleet", "rides"]);
+        serviceMigrations.Select(serviceMigration => serviceMigration.Service).ShouldBe(["fleet", "rides"]);
         (await CountAsync("fleet-db", "Vehicles")).ShouldBe(1);
         (await CountAsync("rides-db", "Rides")).ShouldBe(1);
     }
@@ -41,7 +41,7 @@ public sealed class ServiceMigrationTests : IAsyncLifetime
         string database,
         string table)
     {
-        var connectionString = new SqlConnectionStringBuilder(_sql.GetConnectionString()) { InitialCatalog = database };
+        var connectionString = new SqlConnectionStringBuilder(_sqlContainer.GetConnectionString()) { InitialCatalog = database };
         await using var connection = new SqlConnection(connectionString.ConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = connection.CreateCommand();

@@ -31,9 +31,9 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
         }
 
         // The fleet login has no user in the rides database, so it cannot read it.
-        await using var fleet = new SqlConnection(LoginConnectionString("fleet"));
-        await fleet.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = fleet.CreateCommand();
+        await using var fleetConnection = new SqlConnection(LoginConnectionString("fleet"));
+        await fleetConnection.OpenAsync(TestContext.Current.CancellationToken);
+        await using var command = fleetConnection.CreateCommand();
         command.CommandText = "SELECT COUNT(*) FROM [rides-db].sys.tables";
         await Should.ThrowAsync<SqlException>(() => command.ExecuteScalarAsync(TestContext.Current.CancellationToken));
     }

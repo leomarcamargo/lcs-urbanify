@@ -27,6 +27,16 @@ public sealed class VehicleTests
         vehicle.ReservedUntil.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(default(VehicleCategory), EnergyType.Electric)]
+    [InlineData(VehicleCategory.Economy, default(EnergyType))]
+    public void Create_WhenTheCategoryOrEnergyTypeIsUndefined_ShouldThrow(
+        VehicleCategory category,
+        EnergyType energyType)
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => Vehicle.Create("ABC-1234", "Compact", category, energyType));
+    }
+
     [Fact]
     public void Reserve_WhenTheVehicleIsAvailable_ShouldHoldItForTheRide()
     {

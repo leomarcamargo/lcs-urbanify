@@ -12,14 +12,14 @@ public sealed class SetupRunnerTests
     public async Task ExecuteAsync_ShouldRunTheStepsInOrderAndStopTheHost()
     {
         var calls = new List<string>();
-        var lifetime = new FakeLifetime();
-        var runner = new SetupRunner([new FakeStep("a", calls), new FakeStep("b", calls)], lifetime, NullLogger<SetupRunner>.Instance);
+        var fakeLifetime = new FakeLifetime();
+        var setupRunner = new SetupRunner([new FakeStep("a", calls), new FakeStep("b", calls)], fakeLifetime, NullLogger<SetupRunner>.Instance);
 
-        await runner.StartAsync(TestContext.Current.CancellationToken);
-        await runner.ExecuteTask!;
+        await setupRunner.StartAsync(TestContext.Current.CancellationToken);
+        await setupRunner.ExecuteTask!;
 
         calls.ShouldBe(["a", "b"]);
-        lifetime.Stopped.ShouldBeTrue();
+        fakeLifetime.Stopped.ShouldBeTrue();
     }
 
     [Fact]
@@ -29,18 +29,18 @@ public sealed class SetupRunnerTests
         try
         {
             var calls = new List<string>();
-            var lifetime = new FakeLifetime();
-            var runner = new SetupRunner(
+            var fakeLifetime = new FakeLifetime();
+            var setupRunner = new SetupRunner(
                 [new FakeStep("a", calls, fail: true), new FakeStep("b", calls)],
-                lifetime,
+                fakeLifetime,
                 NullLogger<SetupRunner>.Instance);
 
-            await runner.StartAsync(TestContext.Current.CancellationToken);
-            await runner.ExecuteTask!;
+            await setupRunner.StartAsync(TestContext.Current.CancellationToken);
+            await setupRunner.ExecuteTask!;
 
             Environment.ExitCode.ShouldBe(1);
             calls.ShouldBe(["a"]);
-            lifetime.Stopped.ShouldBeTrue();
+            fakeLifetime.Stopped.ShouldBeTrue();
         }
         finally
         {

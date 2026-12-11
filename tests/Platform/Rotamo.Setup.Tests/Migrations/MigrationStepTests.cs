@@ -13,22 +13,22 @@ public sealed class MigrationStepTests
     [Fact]
     public async Task RunAsync_ShouldApplyOnlyTheMigrationsOfActiveServices()
     {
-        var fleet = new FakeMigration("fleet");
-        var billing = new FakeMigration("billing");
-        var step = Create([fleet, billing], "Fleet");
+        var fleetMigration = new FakeMigration("fleet");
+        var billingMigration = new FakeMigration("billing");
+        var migrationStep = Create([fleetMigration, billingMigration], "Fleet");
 
-        await step.RunAsync(TestContext.Current.CancellationToken);
+        await migrationStep.RunAsync(TestContext.Current.CancellationToken);
 
-        fleet.Applied.ShouldBeTrue();
-        billing.Applied.ShouldBeFalse();
+        fleetMigration.Applied.ShouldBeTrue();
+        billingMigration.Applied.ShouldBeFalse();
     }
 
     [Fact]
     public async Task RunAsync_WhenNoMigrationIsRegistered_ShouldComplete()
     {
-        var step = Create([], "fleet");
+        var migrationStep = Create([], "fleet");
 
-        await Should.NotThrowAsync(() => step.RunAsync(TestContext.Current.CancellationToken));
+        await Should.NotThrowAsync(() => migrationStep.RunAsync(TestContext.Current.CancellationToken));
     }
 
     private static MigrationStep Create(

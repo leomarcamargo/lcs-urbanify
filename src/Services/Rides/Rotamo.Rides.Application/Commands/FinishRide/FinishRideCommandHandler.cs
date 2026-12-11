@@ -27,9 +27,7 @@ public sealed class FinishRideCommandHandler(
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         if (ride.Status != RideStatus.Started)
-        {
             throw new BusinessException("Ride is not in progress");
-        }
 
         ride.Status = RideStatus.Finished;
         ride.FinishedAt = timeProvider.GetUtcNow();

@@ -45,7 +45,10 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 
 ## Database
 
-`fleet-db`, accessed with the `fleet` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
+`fleet-db`, accessed with the `fleet` login. A local database that holds vehicles from before the
+`AddVehicleStateMachine` migration has to be
+[recreated](../../../docs/runbook/local-dev.md#recreate-one-database). `Rotamo.Setup` applies the migrations; the API
+never does. To add one:
 
 ```shell
 dotnet ef migrations add <Name> --project src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data --startup-project src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data --output-dir Migrations

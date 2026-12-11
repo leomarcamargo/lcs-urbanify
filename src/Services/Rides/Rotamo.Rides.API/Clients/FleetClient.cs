@@ -24,9 +24,7 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
     {
         using var response = await httpClient.GetAsync(StatusUri(vehicleId), cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
-        {
             throw new EntityNotFoundException("Vehicle", vehicleId);
-        }
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content

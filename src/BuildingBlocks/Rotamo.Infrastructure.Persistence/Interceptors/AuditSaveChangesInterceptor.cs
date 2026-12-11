@@ -37,9 +37,7 @@ public sealed class AuditSaveChangesInterceptor(TimeProvider timeProvider) : Sav
     private void Stamp(DbContext? dbContext)
     {
         if (dbContext is null)
-        {
             return;
-        }
 
         var now = timeProvider.GetUtcNow();
 

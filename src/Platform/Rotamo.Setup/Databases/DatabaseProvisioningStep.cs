@@ -12,11 +12,11 @@ namespace Rotamo.Setup.Databases;
 /// so a service can run its own migrations but cannot read another service's data.
 /// </summary>
 /// <param name="connectionString">The administrator connection string of the SQL Server instance.</param>
-/// <param name="options">The Setup settings, with the login passwords.</param>
+/// <param name="setupOptions">The Setup settings, with the login passwords.</param>
 /// <param name="logger">The logger.</param>
 internal sealed partial class DatabaseProvisioningStep(
     string connectionString,
-    IOptions<SetupOptions> options,
+    IOptions<SetupOptions> setupOptions,
     ILogger<DatabaseProvisioningStep> logger) : ISetupStep
 {
     // Runs in the master database. The password cannot be a parameter of CREATE LOGIN, so it is escaped as a literal;
@@ -57,10 +57,8 @@ internal sealed partial class DatabaseProvisioningStep(
 
         foreach (var service in ServiceCatalog.Services)
         {
-            if (!options.Value.Logins.TryGetValue(service, out var login))
-            {
+            if (!setupOptions.Value.Logins.TryGetValue(service, out var login))
                 throw new InvalidOperationException($"No login password is configured for the '{service}' service.");
-            }
 
             var database = SqlIdentifier.Validate(ServiceCatalog.DatabaseOf(service));
             var loginName = SqlIdentifier.Validate(service);

@@ -23,9 +23,7 @@ public static class VaultConfigurationExtensions
 
         var vaultOptions = ReadOptions(builder.Build().GetSection(VaultOptions.SectionName));
         if (!vaultOptions.Enabled)
-        {
             return builder;
-        }
 
         return builder.Add(new VaultConfigurationSource(vaultOptions, new VaultSharpSecretReader(vaultOptions)) { ReloadFailed = reloadFailed });
     }
@@ -41,27 +39,19 @@ public static class VaultConfigurationExtensions
         };
 
         if (!string.IsNullOrWhiteSpace(section["MountPoint"]))
-        {
             vaultOptions.MountPoint = section["MountPoint"]!;
-        }
 
         if (TimeSpan.TryParse(section["ReloadInterval"], System.Globalization.CultureInfo.InvariantCulture, out var interval))
-        {
             vaultOptions.ReloadInterval = interval;
-        }
 
         foreach (var path in section.GetSection("Paths").GetChildren().Select(child => child.Value))
         {
             if (!string.IsNullOrWhiteSpace(path))
-            {
                 vaultOptions.Paths.Add(path);
-            }
         }
 
         if (vaultOptions.Enabled && (vaultOptions.Address.Length == 0 || vaultOptions.RoleId.Length == 0 || vaultOptions.SecretId.Length == 0))
-        {
             throw new InvalidOperationException("Vault is enabled but Vault:Address, Vault:RoleId or Vault:SecretId is missing.");
-        }
 
         return vaultOptions;
     }

@@ -196,6 +196,19 @@ values, or the volumes were created with other values, remove the containers and
 then exits. The login passwords are the `sql-login-<service>-password` parameters. The AppHost generates them on the
 first run and keeps them in its user secrets.
 
+### Recreate one database
+
+Some migrations cannot convert existing rows. After `AddVehicleStateMachine`, a `fleet-db` that already holds vehicles
+has to be recreated: the old numeric status is kept as text and read with another meaning, and the new columns are
+empty. Stop the services, connect to `localhost,14333` as `sa` (password `sql-password`) and run:
+
+```sql
+DROP DATABASE [fleet-db];
+```
+
+The next start creates the database again, empty. Rides still in progress in `rides-db` point to the removed vehicles;
+finish or cancel them, or drop `rides-db` too.
+
 ### Keycloak realm `rotamo`
 
 Admin console: <http://localhost:18080> (user and password from the parameters above, realm `master`).

@@ -57,6 +57,12 @@ public sealed class Vehicle : IAuditable
         ArgumentException.ThrowIfNullOrWhiteSpace(plate);
         ArgumentException.ThrowIfNullOrWhiteSpace(model);
 
+        if (!Enum.IsDefined(category))
+            throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown category.");
+
+        if (!Enum.IsDefined(energyType))
+            throw new ArgumentOutOfRangeException(nameof(energyType), energyType, "Unknown energy type.");
+
         return new Vehicle
         {
             Id = Guid.CreateVersion7(),
@@ -81,16 +87,12 @@ public sealed class Vehicle : IAuditable
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         if (rideId == Guid.Empty)
-        {
             throw new ArgumentException("A reservation needs a ride.", nameof(rideId));
-        }
 
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(until, timeProvider.GetUtcNow());
 
         if (Status != VehicleStatus.Available)
-        {
             throw Refused("be reserved");
-        }
 
         Status = VehicleStatus.Reserved;
         RideId = rideId;
@@ -102,9 +104,7 @@ public sealed class Vehicle : IAuditable
     public void ConfirmRide()
     {
         if (Status != VehicleStatus.Reserved)
-        {
             throw Refused("start a ride");
-        }
 
         Status = VehicleStatus.InRide;
         ReservedUntil = null;
@@ -115,9 +115,7 @@ public sealed class Vehicle : IAuditable
     public void Release()
     {
         if (Status is not (VehicleStatus.Reserved or VehicleStatus.InRide))
-        {
             throw Refused("be released");
-        }
 
         Status = VehicleStatus.Available;
         RideId = null;
@@ -129,9 +127,7 @@ public sealed class Vehicle : IAuditable
     public void PutInMaintenance()
     {
         if (Status is not (VehicleStatus.Available or VehicleStatus.Unavailable))
-        {
             throw Refused("be put in maintenance");
-        }
 
         Status = VehicleStatus.Maintenance;
     }
@@ -141,9 +137,7 @@ public sealed class Vehicle : IAuditable
     public void MarkUnavailable()
     {
         if (Status != VehicleStatus.Available)
-        {
             throw Refused("be marked as unavailable");
-        }
 
         Status = VehicleStatus.Unavailable;
     }
@@ -153,9 +147,7 @@ public sealed class Vehicle : IAuditable
     public void Activate()
     {
         if (Status is not (VehicleStatus.Maintenance or VehicleStatus.Unavailable))
-        {
             throw Refused("be activated");
-        }
 
         Status = VehicleStatus.Available;
     }

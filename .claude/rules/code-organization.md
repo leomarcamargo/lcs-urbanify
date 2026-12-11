@@ -33,7 +33,17 @@ public Task<Ride?> FindByIdAsync(
 - A dependency or infrastructure object is named after its type, without the `I`: `IVehicleRepository vehicleRepository`,
   never `vehicles`; `FleetDbContext fleetDbContext`; `IFleetClient fleetClient`. This covers parameters, fields,
   properties and locals. A collection uses the plural of the type (`IEnumerable<ISetupStep> setupSteps`). Names fixed by
-  the framework stay (`builder`, `services`, `request`, `next`, `cancellationToken`, `DbContextOptions<T> options`).
+  the framework stay (`builder`, `services`, `request`, `next`, `cancellationToken`, `DbContextOptions<T> options`), as
+  do the usual names of short-lived platform objects (`connection`, `connectionString`, `command`, `channel`,
+  `response`).
+- An `if` with a one-line condition and a single one-line statement has no braces, and the statement goes on the next
+  line. Keep the braces when the condition or the body takes more than one line, or when there is an `else`.
+
+```csharp
+if (!Enum.IsDefined(category))
+    throw new ArgumentOutOfRangeException(nameof(category), category, "Unknown category.");
+```
+
 - In a multi-line condition, `&&` and `||` end the line; no line starts with them.
 - No `ConfigureAwait(false)`: the code runs in ASP.NET Core and generic hosts, which have no `SynchronizationContext`.
 - Comments, including XML documentation, are in English.

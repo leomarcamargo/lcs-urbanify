@@ -27,9 +27,7 @@ public sealed class CancelRideCommandHandler(
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         if (ride.Status != RideStatus.Started)
-        {
             throw new BusinessException("Only rides in progress can be cancelled");
-        }
 
         ride.Status = RideStatus.Cancelled;
         ride.FinishedAt = timeProvider.GetUtcNow();

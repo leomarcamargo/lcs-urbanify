@@ -24,9 +24,7 @@ public abstract class EntityConfiguration<T> : IEntityTypeConfiguration<T>
         }
 
         if (typeof(IVersioned).IsAssignableFrom(typeof(T)))
-        {
             builder.Property(nameof(IVersioned.RowVersion)).IsRowVersion();
-        }
 
         ConfigureEntity(builder);
     }

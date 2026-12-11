@@ -42,21 +42,16 @@ public sealed class StartRideCommandHandler(
             .TryAcquireLockAsync(LockNameFor(vehicleId), cancellationToken: cancellationToken);
 
         if (handle is null)
-        {
             throw new BusinessException("Another ride is being started for this vehicle. Try again later");
-        }
 
         var vehicleStatus = await fleetClient.GetVehicleStatusAsync(vehicleId, cancellationToken);
         if (vehicleStatus != FleetVehicleStatus.Available)
-        {
             throw new BusinessException($"Vehicle '{vehicleId}' is not available. Current status: {vehicleStatus}");
-        }
 
-        // Fleet does not follow the rides yet, so Rides checks its own. The lock makes the check and the insert one step.
+        // Fleet does not follow the rides yet, so Rides checks its own. Only the lock keeps another start from running
+        // between this check and the insert: the database does not enforce it yet.
         if (await rideRepository.HasActiveRideAsync(vehicleId, cancellationToken))
-        {
             throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
-        }
 
         var ride = new Ride
         {

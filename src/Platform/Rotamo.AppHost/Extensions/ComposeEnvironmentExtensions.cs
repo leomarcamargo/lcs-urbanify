@@ -39,9 +39,7 @@ internal static class ComposeEnvironmentExtensions
             foreach (var (name, dependency) in service.DependsOn)
             {
                 if (dependency.Condition == "service_started" && file.Services[name].Healthcheck is not null)
-                {
                     dependency.Condition = "service_healthy";
-                }
             }
         }
     }

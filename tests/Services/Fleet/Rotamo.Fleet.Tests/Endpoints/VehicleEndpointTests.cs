@@ -61,7 +61,8 @@ public sealed class VehicleEndpointTests(FleetApiFactory fleetApiFactory) : ICla
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public async Task CreateVehicle_WhenTheModelIsMissing_ShouldReturnBadRequest(string? model)
+    [InlineData("This model name is one character longer than the one hundred that the database column accepts today.X")]
+    public async Task CreateVehicle_WhenTheModelIsInvalid_ShouldReturnBadRequest(string? model)
     {
         var response = await _httpClient.PostAsJsonAsync(
             "/vehicles",

@@ -20,9 +20,7 @@ internal sealed class FakeReader : IVaultSecretReader
         CancellationToken cancellationToken)
     {
         if (Failure is not null)
-        {
             return Task.FromException<IReadOnlyDictionary<string, string?>>(Failure);
-        }
 
         return Task.FromResult<IReadOnlyDictionary<string, string?>>(new Dictionary<string, string?>(_secrets[path]));
     }

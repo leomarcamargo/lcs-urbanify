@@ -20,9 +20,7 @@ public sealed class CreateVehicleCommandHandler(IVehicleRepository vehicleReposi
         ArgumentNullException.ThrowIfNull(request);
 
         if (await vehicleRepository.PlateExistsAsync(request.Plate, cancellationToken))
-        {
             throw new BusinessException($"A vehicle with plate '{request.Plate}' already exists");
-        }
 
         var vehicle = Vehicle.Create(request.Plate, request.Model, request.Category, request.EnergyType);
 

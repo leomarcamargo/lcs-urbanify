@@ -32,9 +32,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetailsS
         };
 
         if (problem is null)
-        {
             return false;
-        }
 
         httpContext.Response.StatusCode = problem.Status!.Value;
 

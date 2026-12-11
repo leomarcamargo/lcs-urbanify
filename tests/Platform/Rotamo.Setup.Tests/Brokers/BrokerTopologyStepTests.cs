@@ -12,7 +12,7 @@ public sealed class BrokerTopologyStepTests
     public async Task RunAsync_WhenTheCatalogIsEmpty_ShouldNotContactTheBroker()
     {
         var opened = false;
-        var step = new BrokerTopologyStep(
+        var brokerTopologyStep = new BrokerTopologyStep(
             TopologyCatalog.Empty,
             _ =>
             {
@@ -21,7 +21,7 @@ public sealed class BrokerTopologyStepTests
             },
             NullLogger<BrokerTopologyStep>.Instance);
 
-        await step.RunAsync(TestContext.Current.CancellationToken);
+        await brokerTopologyStep.RunAsync(TestContext.Current.CancellationToken);
 
         opened.ShouldBeFalse();
     }
@@ -29,19 +29,19 @@ public sealed class BrokerTopologyStepTests
     [Fact]
     public async Task RunAsync_ShouldDeclareExchangesThenQueuesThenBindings()
     {
-        var admin = new RecordingAdmin();
+        var recordingAdmin = new RecordingAdmin();
         var topologyCatalog = new TopologyCatalog(
             [new ExchangeDefinition("rotamo.rides")],
             [new QueueDefinition("billing.rides-events")],
             [new BindingDefinition("rotamo.rides", "billing.rides-events", "ride.finished.v1")]);
-        var step = new BrokerTopologyStep(
+        var brokerTopologyStep = new BrokerTopologyStep(
             topologyCatalog,
-            _ => Task.FromResult(new BrokerSession(admin, new NoopDisposable())),
+            _ => Task.FromResult(new BrokerSession(recordingAdmin, new NoopDisposable())),
             NullLogger<BrokerTopologyStep>.Instance);
 
-        await step.RunAsync(TestContext.Current.CancellationToken);
+        await brokerTopologyStep.RunAsync(TestContext.Current.CancellationToken);
 
-        admin.Calls.ShouldBe(
+        recordingAdmin.Calls.ShouldBe(
         [
             "exchange rotamo.rides",
             "queue billing.rides-events",

@@ -17,10 +17,10 @@ internal sealed partial class SetupRunner(
     {
         try
         {
-            foreach (var step in setupSteps)
+            foreach (var setupStep in setupSteps)
             {
-                LogStarting(logger, step.Name);
-                await step.RunAsync(stoppingToken);
+                LogStarting(logger, setupStep.Name);
+                await setupStep.RunAsync(stoppingToken);
             }
 
             LogCompleted(logger);
