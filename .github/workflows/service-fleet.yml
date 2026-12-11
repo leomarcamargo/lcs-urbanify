@@ -36,7 +36,7 @@ jobs:
       # An archive instead of a push: there is no container registry yet. Load it with "docker load".
       - name: Build the container image
         run: >-
-          dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API --configuration Release -t:PublishContainer
+          dotnet publish src/Services/Fleet/Rotamo.Fleet.API --configuration Release -t:PublishContainer
           -p:ContainerArchiveOutputPath="$GITHUB_WORKSPACE/artifacts/rotamo-fleet.tar.gz"
 
       - name: Upload the container image

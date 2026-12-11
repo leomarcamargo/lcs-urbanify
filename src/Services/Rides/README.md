@@ -36,7 +36,7 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 `rides-db`, accessed with the `rides` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
 
 ```shell
-dotnet ef migrations add <Name> --project src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data --startup-project src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Services/Rides/Rotamo.Rides.Infrastructure.Data --startup-project src/Services/Rides/Rotamo.Rides.Infrastructure.Data --output-dir Migrations
 ```
 
 ## Run

@@ -49,7 +49,7 @@ The first start takes a few minutes. No configuration is needed. Open the dashbo
 wait for the services to become healthy.
 
 To try it, send the "Create a vehicle" request of
-[Rotamo.Fleet.API.http](src/Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.http) from Visual Studio, Rider or VS
+[Rotamo.Fleet.API.http](src/Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.http) from Visual Studio, Rider or VS
 Code with the REST Client extension, then list the vehicles:
 
 ```shell
@@ -70,7 +70,8 @@ FluentValidation, xUnit v3, Shouldly and Testcontainers.
 |---|---|
 | `src/Platform/` | AppHost, service defaults and the one-shot Setup |
 | `src/BuildingBlocks/` | Shared technical libraries, with no business rules |
-| `src/Services/` | One folder per service, with its own solution, source, tests and README |
+| `src/Services/` | One folder per service, with its own solution, projects and README |
+| `tests/` | Test projects, grouped as in `src/` |
 | `infra/` | Keycloak and OpenBao images |
 | `deploy/compose/` | Docker Compose file generated from the AppHost, and its smoke test |
 | `docs/` | Runbook, architecture decisions and licenses |

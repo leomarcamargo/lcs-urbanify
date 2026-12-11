@@ -127,11 +127,11 @@ dotnet publish src/Platform/Rotamo.Setup -c Release -t:PublishContainer -p:Local
 ```
 
 ```shell
-dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
+dotnet publish src/Services/Fleet/Rotamo.Fleet.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
 ```shell
-dotnet publish src/Services/Rides/src/Rotamo.Rides.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
+dotnet publish src/Services/Rides/Rotamo.Rides.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
 ```shell

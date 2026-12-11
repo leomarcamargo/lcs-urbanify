@@ -30,9 +30,9 @@ function Assert-Equal(
 }
 
 $blocked = @(
-    'src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data/Migrations/20261210021220_Initial.cs'
-    'src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data/Migrations/FleetDbContextModelSnapshot.cs'
-    'src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data/Contexts/../Migrations/Added.cs'
+    'src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Migrations/20261210021220_Initial.cs'
+    'src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data/Migrations/FleetDbContextModelSnapshot.cs'
+    'src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data/Contexts/../Migrations/Added.cs'
     'deploy/compose/docker-compose.yaml'
     'deploy/compose/.env'
     '.env.local'
@@ -41,7 +41,7 @@ $blocked = @(
 
 $allowed = @(
     'src/Platform/Rotamo.Setup/Migrations/MigrationStep.cs'
-    'src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data/Contexts/RidesDbContext.cs'
+    'src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Contexts/RidesDbContext.cs'
     'deploy/compose/.env.example'
     'deploy/compose/smoke.ps1'
     'AGENTS.md'

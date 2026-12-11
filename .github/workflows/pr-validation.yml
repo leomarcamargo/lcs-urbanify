@@ -75,7 +75,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           build_files='\.github/(workflows|actions)/|\.config/|Directory\.|global\.json$|\.editorconfig$'
-          libraries="$build_files|src/BuildingBlocks/"
+          libraries="$build_files|src/BuildingBlocks/|tests/BuildingBlocks/"
           services="$libraries|src/Platform/Rotamo\.ServiceDefaults/"
 
           if [[ "$EVENT_NAME" == 'pull_request' ]]; then
@@ -91,8 +91,8 @@ jobs:
           }
 
           filter building-blocks "$libraries"
-          filter fleet "$services|src/Services/Fleet/"
-          filter rides "$services|src/Services/Rides/"
+          filter fleet "$services|src/Services/Fleet/|tests/Services/Fleet/"
+          filter rides "$services|src/Services/Rides/|tests/Services/Rides/"
 
   building-blocks:
     needs: changes

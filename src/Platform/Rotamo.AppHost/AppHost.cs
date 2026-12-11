@@ -164,7 +164,7 @@ for (var index = 0; index < profile.Services.Count; index++)
 // Services. Each one connects with its own SQL login and starts after Setup has finished. A profile that runs a
 // service also runs the services and resources it depends on, so the references below are never null.
 var fleet = profile.Runs("fleet")
-    ? builder.AddDotnetProject("fleet", "../../Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
+    ? builder.AddDotnetProject("fleet", "../../Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj")
         .WithReference(ServiceDatabase("fleet"))
         .WaitForCompletion(setup)
         .WithHttpHealthCheck("/health")
@@ -173,7 +173,7 @@ var fleet = profile.Runs("fleet")
 
 if (profile.Runs("rides"))
 {
-    builder.AddDotnetProject("rides", "../../Services/Rides/src/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
+    builder.AddDotnetProject("rides", "../../Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj")
         .WithReference(ServiceDatabase("rides"))
         .WithReference(redis!)
         .WithReference(fleet!)

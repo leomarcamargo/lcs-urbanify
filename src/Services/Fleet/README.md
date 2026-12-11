@@ -48,7 +48,7 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 `fleet-db`, accessed with the `fleet` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
 
 ```shell
-dotnet ef migrations add <Name> --project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --startup-project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data --startup-project src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data --output-dir Migrations
 ```
 
 ## Run

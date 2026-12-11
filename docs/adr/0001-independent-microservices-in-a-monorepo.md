@@ -16,9 +16,10 @@ pull requests and require publishing the shared libraries as packages.
 
 ## Decision
 
-We will build independent services in one repository, each under `src/Services/<Service>/` with its own source, tests
-and README. A service never references a project of another service: services talk only through APIs or events. Code
-that more than one service needs lives in `src/BuildingBlocks/`, which holds technical code only, never business rules.
+We will build independent services in one repository, each under `src/Services/<Service>/` with its own source and
+README, and its tests under `tests/Services/<Service>/`, so that `src/` holds only production code. A service never
+references a project of another service: services talk only through APIs or events. Code that more than one service
+needs lives in `src/BuildingBlocks/`, which holds technical code only, never business rules.
 
 ## Consequences
 

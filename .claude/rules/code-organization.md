@@ -30,6 +30,10 @@ public Task<Ride?> FindByIdAsync(
     CancellationToken cancellationToken)
 ```
 
+- A dependency or infrastructure object is named after its type, without the `I`: `IVehicleRepository vehicleRepository`,
+  never `vehicles`; `FleetDbContext fleetDbContext`; `IFleetClient fleetClient`. This covers parameters, fields,
+  properties and locals. A collection uses the plural of the type (`IEnumerable<ISetupStep> setupSteps`). Names fixed by
+  the framework stay (`builder`, `services`, `request`, `next`, `cancellationToken`, `DbContextOptions<T> options`).
 - In a multi-line condition, `&&` and `||` end the line; no line starts with them.
 - No `ConfigureAwait(false)`: the code runs in ASP.NET Core and generic hosts, which have no `SynchronizationContext`.
 - Comments, including XML documentation, are in English.
