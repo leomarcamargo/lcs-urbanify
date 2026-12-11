@@ -1,0 +1,21 @@
+# Architecture Decision Records
+
+One decision per file, in the [Nygard format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+Start from [template.md](template.md) and take the next number.
+
+A record is never edited to change its meaning and never cites later decisions. A reversal is a new record, and the old
+one is marked `Superseded`. This index is the only place that shows which later records refine an earlier one.
+
+| ADR | Decision | Status | Builds on | Refined by |
+|---|---|---|---|---|
+| [0001](0001-independent-microservices-in-a-monorepo.md) | Organize the system as independent microservices in a monorepo | Accepted | | 0002, 0005 |
+| [0002](0002-one-solution-per-service-and-a-root-solution.md) | Use one solution per service plus a complete root solution | Accepted | 0001 | 0009 |
+| [0003](0003-target-dotnet-11-and-aspire-17.md) | Target .NET 11 and Aspire 17 | Accepted | | 0006 |
+| [0004](0004-permissive-open-source-libraries-only.md) | Accept only permissive open source libraries, with documented infrastructure exceptions | Accepted | | 0007, 0010 |
+| [0005](0005-one-database-and-login-per-service.md) | Keep one SQL Server database and login per service | Accepted | 0001, 0004 | 0008 |
+| [0006](0006-aspire-as-the-source-of-truth-for-compose.md) | Use Aspire as the single source of truth and generate the Compose file | Accepted | 0003 | 0007, 0009 |
+| [0007](0007-keycloak-project-image-and-public-issuer.md) | Run Keycloak from a project image with a versioned realm and a public issuer | Accepted | 0004, 0006 | |
+| [0008](0008-one-shot-setup-project.md) | Run setup tasks in a one-shot Setup project | Accepted | 0005 | 0009 |
+| [0009](0009-run-profiles-and-topology-declared-up-front.md) | Run a subset of services with AppHost profiles and declare the broker topology up front | Accepted | 0002, 0006, 0008 | |
+| [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | |
+| [0011](0011-ai-assisted-development-with-agents-md.md) | Structure AI-assisted development with AGENTS.md and the `.claude` folder | Accepted | | |

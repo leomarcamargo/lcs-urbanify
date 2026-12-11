@@ -16,9 +16,10 @@ builder.AddRotamoComposeEnvironment();
 // Local infrastructure. Every resource listens on a fixed host port, so tools and the generated Compose file can rely
 // on the same addresses. Image tags are pinned: a new tag is a reviewed change.
 //
-// Containers with a persistent lifetime and a data volume survive AppHost restarts. Their passwords are read from the
-// AppHost user secrets (Parameters:<name>); the dashboard asks for any value that is missing. Changing a password
-// after the first run requires removing the container and its volume, because the server keeps the original one.
+// Containers with a persistent lifetime and a data volume survive AppHost restarts. Their passwords are parameters:
+// appsettings.Development.json has development values, so the first run needs no manual step, and the AppHost user
+// secrets (Parameters:<name>) override them. Changing a password after the first run requires removing the container
+// and its volume, because the server keeps the original one.
 
 var sqlPassword = builder.AddParameter("sql-password", secret: true);
 

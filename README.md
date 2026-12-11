@@ -1,87 +1,83 @@
-# Urbanify – Vehicle Rental System
+# Rotamo
 
-## 📖 Overview
+Vehicle sharing platform built as .NET microservices in a monorepo, orchestrated with Aspire.
 
-Urbanify is an innovative **nano vehicle rental solution**, allowing drivers to rent vehicles and pay according to usage time (minutes, hours, or days) with full flexibility.
+The business is deliberately simple. The point of the project is what surrounds it: service boundaries, integrations,
+reliability and a way of working that a team could follow. Every external provider is simulated.
 
-The system is built with **.NET 11** and orchestrated with **.NET Aspire**, which manages all dependencies, configuration, and service discovery automatically.
-This eliminates the need for manual environment variable configuration or external service setup.
+Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
----
+## Current state
 
-## 🏗 Architecture
+The first release, `v0.1 · Foundation`, delivers the platform: the Fleet and Rides services, the local infrastructure,
+CI and the project conventions. Authentication on the APIs, messaging, billing, payments, notifications, the API
+gateway and the backoffice come in the next releases, tracked in the
+[roadmap](https://github.com/users/leomarcamargo/projects/1).
 
-The architecture is documented using the **C4 Model**.
+```mermaid
+flowchart LR
+    client([Client]) --> rides[Rides API]
+    client --> fleet[Fleet API]
+    rides -- vehicle status --> fleet
+    rides -- lock per vehicle --> redis[(Redis)]
+    rides --> ridesdb[(rides-db)]
+    fleet --> fleetdb[(fleet-db)]
+    setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
+    setup -.-> fleetdb
+```
 
-- **Context Diagram**: Shows how the Rental System interacts with its main actor (Driver).
-- **Container Diagram**: Details the main containers of the system, including Rides.API, Vehicles.API, Redis (distributed lock), and their supporting libraries.
-The project architecture is documented using the **C4 Model**, covering the **Context** and **Container** views.
+Keycloak, OpenBao, RabbitMQ, Azurite and Mailpit already start with the platform, ready for the releases that use them.
 
-## 📊 Architecture Diagrams
+## Quick start
 
-The project architecture is documented using the **C4 Model**, covering the **Context** and **Container** views.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), Docker running and Git.
 
-### Context Diagram
+```powershell
+git clone https://github.com/leomarcamargo/rotamo.git
+```
 
-![Context Diagram](docs/diagrams/images/urbanify-c4-context-en-us.jpg)
+```powershell
+cd rotamo
+```
 
-### Container Diagram
-
-![Container Diagram](docs/diagrams/images/urbanify-c4-container-en-us.jpg)
----
-
-## ⚙️ Technologies
-
-- **.NET 11**
-- **.NET Aspire** (distributed application model)
-- **ASP.NET Core Web API**
-- **SQL Server** (started and orchestrated automatically by Aspire)
-- **Redis** (used for distributed locking)
-
----
-
-## 📋 Prerequisites
-
-- .NET 11 SDK (11.0.100 or later)
-- Docker Desktop (or Podman), running
-- Optionally, the Aspire CLI
-
----
-
-## 🚀 Running the Project
-
-From the root folder, run the Aspire AppHost:
-
-```bash
+```powershell
 dotnet run --project src/Platform/Rotamo.AppHost
 ```
 
-It starts the local infrastructure, runs `Rotamo.Setup` once (databases, logins and migrations) and then the services:
+The first start takes a few minutes. No configuration is needed. Open the dashboard link printed in the console and
+wait for the services to become healthy, then register a vehicle:
 
-| Service | Address |
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:5102/vehicles -ContentType 'application/json' -Body '{ "plate": "ROT-0001", "status": "Available" }'
+```
+
+Each API has an `.http` file with the other requests. Ports, profiles, Docker Compose and demo users are in
+[local development](docs/runbook/local-dev.md).
+
+## Stack
+
+.NET 11, ASP.NET Core Minimal APIs, EF Core with SQL Server, Aspire 17, Redis, RabbitMQ, Mediator (CQRS),
+FluentValidation, xUnit v3, Shouldly and Testcontainers.
+
+## Repository layout
+
+| Folder | Content |
 |---|---|
-| Fleet API (formerly Vehicles) | http://localhost:5102 |
-| Rides API | http://localhost:5103 |
+| `src/Platform/` | AppHost, service defaults and the one-shot Setup |
+| `src/BuildingBlocks/` | Shared technical libraries, with no business rules |
+| `src/Services/` | One folder per service, with its own solution, source, tests and README |
+| `infra/` | Keycloak and OpenBao images |
+| `deploy/compose/` | Docker Compose file generated from the AppHost, and its smoke test |
+| `docs/` | Runbook, architecture decisions and licenses |
 
-Each API has an `.http` file with example requests. The first run asks for a few secret parameters in the dashboard;
-see [docs/runbook/local-dev.md](docs/runbook/local-dev.md).
+## Documentation
 
----
+- [Local development](docs/runbook/local-dev.md)
+- [Architecture decisions](docs/adr/README.md)
+- [Fleet](src/Services/Fleet/README.md) and [Rides](src/Services/Rides/README.md)
+- [Contributing](CONTRIBUTING.md)
+- [Third-party licenses](docs/licenses.md)
 
-## 📂 Project Structure
+## License
 
-```
-/src
-  /Platform        # AppHost, ServiceDefaults and the one-shot Setup
-  /BuildingBlocks  # shared technical libraries
-  /Services/Fleet  # vehicles: Domain, Application, Infrastructure.Data, API and tests
-  /Services/Rides  # rides: Domain, Application, Infrastructure.Data, API and tests
-/infra             # Keycloak and OpenBao images
-/docs              # runbook and C4 diagrams
-```
-
----
-
-## 📜 License
-
-This project is licensed under the MIT License.
+[MIT](LICENSE)
