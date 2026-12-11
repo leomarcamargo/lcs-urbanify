@@ -72,21 +72,47 @@ These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.Servi
 - One pull request per story, opened from the story branch to `main`.
 - The **title follows the commit format**, because it becomes the commit message on `main`. The `pr-validation` workflow rejects titles that do not match.
 - The body contains `Closes #<issue>` and the definition-of-done checklist from the [pull request template](.github/pull_request_template.md).
-- The `pr-validation` check (restore, build, tests, formatting and title) must pass before merging.
+- The `pr-validation` check must pass before merging (see [Continuous integration](#continuous-integration)).
+- Dependabot pull requests are the exception to the title format: they have no issue to reference and may pass 72 characters.
 
 ## Merging
 
 Pull requests are merged with **squash merge**, so `main` has exactly one commit per story, with the pull request title as its message. Force pushes to `main` are not allowed.
 
+## Continuous integration
+
+`pr-validation` is the only required check. It validates the title, calls the workflows below and fails when any of them fails.
+
+| Workflow | Runs when a pull request changes | What it does |
+|---|---|---|
+| `building-blocks.yml` | `src/BuildingBlocks/`, build files | Build and tests of the shared libraries |
+| `service-fleet.yml`, `service-rides.yml` | The service folder, `src/BuildingBlocks/`, `Rotamo.ServiceDefaults`, build files | Build, tests and the container image as an artifact |
+| `system.yml` | Anything | Full build, platform tests, formatting, licenses, vulnerable packages, Compose file and Compose smoke test |
+
+Build files are `Directory.*`, `global.json`, `.editorconfig`, `.config/` and the workflows and actions themselves. A push to `main` runs everything.
+
+A new service adds its workflow and, in `pr-validation.yml`, its filter, its job and that job in the `needs` of `pr-validation`.
+
+### Licenses
+
+Only the licenses in [`.github/licenses/allowed-licenses.json`](.github/licenses/allowed-licenses.json) are accepted. [`package-overrides.json`](.github/licenses/package-overrides.json) states the license of the packages that do not declare it as an expression. Each entry is bound to one version: after an update, read the license of the new version before changing the entry.
+
+The two `LicenseRef-Microsoft-*` entries are accepted exceptions. They are proprietary native libraries that come with `Microsoft.Data.SqlClient`.
+
 ## Local checks
 
-Run the same checks as the `pr-validation` workflow before opening a pull request:
+Run the main checks before opening a pull request. The tests need Docker:
 
 ```shell
 dotnet restore Rotamo.slnx
 dotnet build Rotamo.slnx --no-restore
 dotnet test --solution Rotamo.slnx --no-build
 dotnet format Rotamo.slnx --verify-no-changes
+dotnet tool restore
+dotnet nuget-license --input Rotamo.slnx --include-transitive --error-only --allowed-license-types .github/licenses/allowed-licenses.json --override-package-information .github/licenses/package-overrides.json
+dotnet aspire publish -o deploy/compose
 ```
+
+The last command must leave no change to commit, unless the pull request changes the AppHost.
 
 Warnings are treated as errors (`Directory.Build.props`), and package versions are managed centrally in `Directory.Packages.props`: project files reference packages without a version.

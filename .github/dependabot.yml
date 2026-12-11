@@ -1,0 +1,36 @@
+# The commit prefixes make the titles pass the check in .github/workflows/pr-validation.yml.
+# Images declared in the AppHost (SQL Server, Redis, RabbitMQ, Azurite, Mailpit) are not covered: update them by hand.
+version: 2
+
+updates:
+  # Directory.Packages.props and the tool manifest in .config.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(platform)
+    # Packages that are released together arrive in one pull request.
+    groups:
+      aspire:
+        patterns: ["Aspire.*", "CommunityToolkit.Aspire.*"]
+      dotnet:
+        patterns: ["Microsoft.AspNetCore.*", "Microsoft.EntityFrameworkCore*", "Microsoft.Extensions.*"]
+      opentelemetry:
+        patterns: ["OpenTelemetry.*"]
+      testing:
+        patterns: ["xunit.*", "Testcontainers*", "coverlet.*", "Shouldly"]
+
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(ci)
+
+  - package-ecosystem: docker
+    directories: ["/infra/keycloak", "/infra/openbao"]
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build(platform)

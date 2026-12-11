@@ -66,8 +66,14 @@ dotnet test --solution Rotamo.slnx
 never edit it by hand. After a change in the AppHost, regenerate it and commit the result:
 
 ```powershell
-aspire publish -o deploy/compose
+dotnet tool restore
 ```
+
+```powershell
+dotnet aspire publish -o deploy/compose
+```
+
+The tool manifest (`.config/dotnet-tools.json`) pins the Aspire CLI version that CI uses to check this file.
 
 The addresses are the same as with `aspire run`, so stop one before starting the other, including the persistent
 containers that `aspire run` leaves running. The Aspire dashboard is at <http://localhost:18888>, and its login link

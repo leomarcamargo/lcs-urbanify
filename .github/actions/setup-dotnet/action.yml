@@ -1,0 +1,26 @@
+name: Set up .NET
+description: Installs the SDK pinned in global.json and caches the NuGet packages.
+
+inputs:
+  cache-name:
+    description: Distinguishes the package cache of each job, since they restore different projects.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set the NuGet packages folder
+      shell: bash
+      run: echo "NUGET_PACKAGES=$GITHUB_WORKSPACE/.nuget/packages" >> "$GITHUB_ENV"
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.NUGET_PACKAGES }}
+        key: nuget-${{ runner.os }}-${{ inputs.cache-name }}-${{ hashFiles('global.json', '.config/dotnet-tools.json', 'Directory.Packages.props', '**/*.csproj') }}
+        restore-keys: nuget-${{ runner.os }}-${{ inputs.cache-name }}-

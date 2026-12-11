@@ -1,0 +1,95 @@
+# Checks of the whole repository, run on every pull request.
+# Called by pr-validation.yml.
+name: system
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  ASPIRE_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: ./.github/actions/setup-dotnet
+        with:
+          cache-name: system
+
+      # Rotamo.slnx holds every project of the repository.
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore Rotamo.slnx
+
+      - name: Build
+        run: dotnet build Rotamo.slnx --no-restore --configuration Release
+
+      # The services and the shared libraries test themselves in their own workflows.
+      - name: Test the platform projects
+        run: |
+          for project in src/Platform/tests/*/*.csproj; do
+            dotnet test --project "$project" --no-build --configuration Release
+          done
+
+      - name: Check formatting
+        run: dotnet format Rotamo.slnx --verify-no-changes --no-restore
+
+      - name: Check package licenses
+        run: >-
+          dotnet nuget-license --input Rotamo.slnx --include-transitive --error-only
+          --allowed-license-types .github/licenses/allowed-licenses.json
+          --override-package-information .github/licenses/package-overrides.json
+
+      # "dotnet list package" exits with 0 even when it finds something, so the JSON report is checked.
+      - name: Check vulnerable packages
+        run: |
+          dotnet list Rotamo.slnx package --vulnerable --include-transitive --format json > vulnerable.json
+          found=$(jq -r '
+            .projects[] | .path as $project | .frameworks[]?
+            | (.topLevelPackages[]?, .transitivePackages[]?)
+            | select(.vulnerabilities)
+            | "\($project): \(.id) \(.resolvedVersion) \([.vulnerabilities[].advisoryurl] | join(" "))"
+          ' vulnerable.json)
+          if [[ -n "$found" ]]; then
+            echo "$found"
+            echo "::error title=Vulnerable packages::Update or pin them in Directory.Packages.props."
+            exit 1
+          fi
+
+      # "--intent-to-add" makes a new generated file show up in the diff too. The .env file is ignored by Git.
+      - name: Check that the Compose file is up to date
+        run: |
+          dotnet aspire publish -o deploy/compose --apphost src/Platform/Rotamo.AppHost/Rotamo.AppHost.csproj --non-interactive
+          git add --intent-to-add deploy/compose
+          if ! git diff --exit-code deploy/compose; then
+            echo "::error title=Outdated Compose file::Run 'dotnet aspire publish -o deploy/compose' and commit the result."
+            exit 1
+          fi
+
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: ./.github/actions/setup-dotnet
+        with:
+          cache-name: smoke
+
+      - name: Run the Compose smoke test
+        run: ./deploy/compose/smoke.sh

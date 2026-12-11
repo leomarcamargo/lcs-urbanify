@@ -1,3 +1,5 @@
+# The required check of the main branch. It validates the pull request title, calls the workflows that the changed
+# files ask for and ends in the "pr-validation" job, which fails when any of them fails.
 name: pr-validation
 
 on:
@@ -15,16 +17,10 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  DOTNET_NOLOGO: true
-  DOTNET_CLI_TELEMETRY_OPTOUT: true
-  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-
 jobs:
-  pr-validation:
-    name: pr-validation
+  title:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
 
     steps:
       # The squash merge uses the pull request title as the commit message on main,
@@ -33,53 +29,103 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           types='feat|fix|refactor|perf|test|docs|build|ci|chore'
           scopes='platform|building-blocks|fleet|rides|accounts|billing|payments|notifications|gateway|backoffice|messaging|integrations|simulator|ci|ai|docs'
           pattern="^($types)\(($scopes)\)!?: [a-z0-9].*[^. ] \(#[0-9]+\)$"
+          max_length=72
+
+          # Dependabot has no issue to reference and cannot shorten its titles (see .github/dependabot.yml).
+          if [[ "$PR_AUTHOR" == 'dependabot[bot]' ]]; then
+            pattern="^($types)\(($scopes)\): [a-z0-9].*[^. ]$"
+            max_length=200
+          fi
 
           echo "Title: $PR_TITLE"
           if [[ ! "$PR_TITLE" =~ $pattern ]]; then
             echo "::error title=Invalid pull request title::Expected '<type>(<scope>): <summary> (#<issue>)', lowercase summary without a trailing period. See CONTRIBUTING.md."
             exit 1
           fi
-          if (( ${#PR_TITLE} > 72 )); then
-            echo "::error title=Pull request title too long::The title has ${#PR_TITLE} characters; the limit is 72."
+          if (( ${#PR_TITLE} > max_length )); then
+            echo "::error title=Pull request title too long::The title has ${#PR_TITLE} characters; the limit is $max_length."
             exit 1
           fi
 
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      building-blocks: ${{ steps.filter.outputs.building-blocks }}
+      fleet: ${{ steps.filter.outputs.fleet }}
+      rides: ${{ steps.filter.outputs.rides }}
+
+    steps:
+      # Two commits are enough: on a pull request, the first parent of the checked out merge commit is the base.
       - name: Check out
         uses: actions/checkout@v7
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          fetch-depth: 2
 
-      - name: Cache NuGet packages
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
-
-      # Rotamo.slnx holds every project of the repository.
-      - name: Restore
-        run: dotnet restore Rotamo.slnx
-
-      - name: Build
-        run: dotnet build Rotamo.slnx --no-restore --configuration Release
-
-      # dotnet test (Microsoft Testing Platform) fails on a solution without test projects
-      # ("No test projects were found"), so the step only runs once Rotamo.slnx has one.
-      # Test projects follow the *Tests.csproj naming convention (Rotamo.<Area>.Tests, Rotamo.EndToEndTests...).
-      - name: Test
+      # A push to main runs everything. A new service adds its filter here, its workflow below and its job to the
+      # "needs" of pr-validation.
+      - name: Find what changed
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if grep -q 'Tests\.csproj"' Rotamo.slnx; then
-            dotnet test --solution Rotamo.slnx --no-build --configuration Release
-          else
-            echo "::notice title=Tests skipped::Rotamo.slnx has no test projects yet."
+          build_files='\.github/(workflows|actions)/|\.config/|Directory\.|global\.json$|\.editorconfig$'
+          libraries="$build_files|src/BuildingBlocks/"
+          services="$libraries|src/Platform/Rotamo\.ServiceDefaults/"
+
+          if [[ "$EVENT_NAME" == 'pull_request' ]]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
           fi
 
-      - name: Check formatting
-        run: dotnet format Rotamo.slnx --verify-no-changes --no-restore
+          filter() {
+            result=true
+            if [[ "$EVENT_NAME" == 'pull_request' ]] && ! grep -Eq "^($2)" <<<"$files"; then
+              result=false
+            fi
+            echo "$1=$result" | tee -a "$GITHUB_OUTPUT"
+          }
+
+          filter building-blocks "$libraries"
+          filter fleet "$services|src/Services/Fleet/"
+          filter rides "$services|src/Services/Rides/"
+
+  building-blocks:
+    needs: changes
+    if: needs.changes.outputs.building-blocks == 'true'
+    uses: ./.github/workflows/building-blocks.yml
+
+  fleet:
+    needs: changes
+    if: needs.changes.outputs.fleet == 'true'
+    uses: ./.github/workflows/service-fleet.yml
+
+  rides:
+    needs: changes
+    if: needs.changes.outputs.rides == 'true'
+    uses: ./.github/workflows/service-rides.yml
+
+  system:
+    uses: ./.github/workflows/system.yml
+
+  # The ruleset of main requires this job by name. "always()" matters: GitHub counts a skipped required check as
+  # successful, so the job must run and fail by itself. A workflow skipped by the filters above is fine.
+  pr-validation:
+    name: pr-validation
+    needs: [title, changes, building-blocks, fleet, rides, system]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check the results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "$RESULTS"
+          [[ "$FAILED" == 'false' ]]
