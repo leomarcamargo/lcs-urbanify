@@ -9,17 +9,17 @@
       ],
       "rollForward": false
     },
-    "aspire.cli": {
-      "version": "17.0.1",
-      "commands": [
-        "aspire"
-      ],
-      "rollForward": false
-    },
     "dotnet-ef": {
       "version": "11.0.1",
       "commands": [
         "dotnet-ef"
+      ],
+      "rollForward": false
+    },
+    "aspire.cli": {
+      "version": "17.0.1",
+      "commands": [
+        "aspire"
       ],
       "rollForward": false
     }
