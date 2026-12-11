@@ -1,0 +1,40 @@
+---
+paths:
+  - "**/*.cs"
+---
+
+# C# organization and style
+
+These are mandatory. `dotnet build` and `dotnet format` do not check most of them, so check by hand.
+
+## Files and folders
+
+- One type per file, named after the type. This includes nested types, small helpers and test fakes.
+- Folders by role, always plural: `Abstractions/` (interfaces), `Options/`, `Extensions/`, `Enums/`, and one folder
+  per responsibility for the rest.
+- Nothing loose in a project root besides `Program.cs` and the project file.
+- Namespaces follow folders. Test projects mirror the folders of the code they test, with fakes in `Fakes/`.
+- `Rotamo.Infrastructure.Core` is organized by subject (`Correlations/`, `Storages/`): contract, implementation and
+  enums stay together.
+- `Rotamo.AppHost` and `Rotamo.ServiceDefaults` are standard Aspire projects: do not reorganize them.
+- Fix an older "one type per file" violation when you notice it, even outside the task, and report it.
+
+## Style
+
+- Declarations (methods, constructors, primary constructors, records, interfaces) with two or more parameters have one
+  parameter per line, starting on the line after `(`, with `)` after the last one. Calls and lambdas are not affected.
+
+```csharp
+public Task<Ride?> FindByIdAsync(
+    Guid id,
+    CancellationToken cancellationToken)
+```
+
+- In a multi-line condition, `&&` and `||` end the line; no line starts with them.
+- Comments, including XML documentation, are in English.
+- XML documentation is optional, but when present it covers every parameter and type parameter.
+
+## Structural changes
+
+Ask the maintainer before creating a folder, project or package, or moving a type between layers, unless the approved
+plan of the task already includes it.

@@ -67,6 +67,17 @@ These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.Servi
 - **Namespaces follow folders.**
 - **Test projects mirror the folders** of the code they test, with fakes in `Fakes/`.
 
+## Code style
+
+- **Declarations with two or more parameters have one parameter per line.** Calls and lambdas are not affected.
+- In a multi-line condition, **`&&` and `||` end the line**.
+- **Comments are in English**, including XML documentation.
+- **Migrations come only from `dotnet ef migrations add`** and are never edited. To change one, change the model and generate it again.
+- **Projects, solutions, references and packages are created with the `dotnet` CLI**, not written by hand, and folders are not created with `mkdir`.
+- **Agree on structural changes first**: a new folder, project or package, or moving a type between layers.
+
+AI coding assistants follow the same rules, from [`AGENTS.md`](AGENTS.md).
+
 ## Pull requests
 
 - One pull request per story, opened from the story branch to `main`.
