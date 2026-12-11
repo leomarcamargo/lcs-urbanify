@@ -59,7 +59,7 @@ jobs:
         run: |
           pwsh -NoProfile -File .github/licenses/update-report.ps1
           if ! git diff --exit-code docs/licenses.md; then
-            echo "::error title=Outdated license report::Run './.github/licenses/update-report.ps1' and commit the result."
+            echo "::error title=Outdated license report::Run 'pwsh -File .github/licenses/update-report.ps1' and commit the result."
             exit 1
           fi
 

@@ -111,7 +111,7 @@ Only the licenses in [`.github/licenses/allowed-licenses.json`](.github/licenses
 
 The two `LicenseRef-Microsoft-*` entries are accepted exceptions. They are proprietary native libraries that come with `Microsoft.Data.SqlClient`.
 
-[`docs/licenses.md`](docs/licenses.md) lists every package and its license, without versions. When a package is added or removed, or a license changes, run `./.github/licenses/update-report.ps1` and commit the result; CI fails otherwise.
+[`docs/licenses.md`](docs/licenses.md) lists every package and its license, without versions. When a package is added or removed, or a license changes, run `pwsh -File .github/licenses/update-report.ps1` and commit the result; CI fails otherwise.
 
 ## Local checks
 

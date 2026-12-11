@@ -23,7 +23,7 @@ paths:
 
 - Only the licenses in `.github/licenses/allowed-licenses.json` are accepted. CI checks them with `nuget-license`.
 - Not allowed: MediatR 13 or later, AutoMapper 15 or later, MassTransit 9, FluentAssertions 8 or later, Duende.
-- After adding or removing a package, run `.github/licenses/update-report.ps1`; CI fails on an outdated
+- After adding or removing a package, run `pwsh -File .github/licenses/update-report.ps1`; CI fails on an outdated
   `docs/licenses.md`.
 
 ## References

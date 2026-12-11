@@ -34,7 +34,7 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 
 `rides-db`, accessed with the `rides` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
 
-```powershell
+```shell
 dotnet ef migrations add <Name> --project src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data --startup-project src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data --output-dir Migrations
 ```
 
@@ -42,7 +42,7 @@ dotnet ef migrations add <Name> --project src/Services/Rides/src/Rotamo.Rides.In
 
 Docker must be running. The `rides` profile starts Rides, Fleet (which it calls) and the infrastructure they need:
 
-```powershell
+```shell
 aspire run -- --profile rides
 ```
 
@@ -53,6 +53,6 @@ In Visual Studio, open `Rotamo.Rides.slnx` and choose the `rides` startup profil
 
 Docker must be running.
 
-```powershell
+```shell
 dotnet test --solution src/Services/Rides/Rotamo.Rides.slnx
 ```

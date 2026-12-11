@@ -11,7 +11,7 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0001](0001-independent-microservices-in-a-monorepo.md) | Organize the system as independent microservices in a monorepo | Accepted | | 0002, 0005 |
 | [0002](0002-one-solution-per-service-and-a-root-solution.md) | Use one solution per service plus a complete root solution | Accepted | 0001 | 0009 |
 | [0003](0003-target-dotnet-11-and-aspire-17.md) | Target .NET 11 and Aspire 17 | Accepted | | 0006 |
-| [0004](0004-permissive-open-source-libraries-only.md) | Accept only permissive open source libraries, with documented infrastructure exceptions | Accepted | | 0007, 0010 |
+| [0004](0004-permissive-open-source-libraries-only.md) | Accept only permissive open source libraries, with documented infrastructure exceptions | Accepted | | 0005, 0007, 0010 |
 | [0005](0005-one-database-and-login-per-service.md) | Keep one SQL Server database and login per service | Accepted | 0001, 0004 | 0008 |
 | [0006](0006-aspire-as-the-source-of-truth-for-compose.md) | Use Aspire as the single source of truth and generate the Compose file | Accepted | 0003 | 0007, 0009 |
 | [0007](0007-keycloak-project-image-and-public-issuer.md) | Run Keycloak from a project image with a versioned realm and a public issuer | Accepted | 0004, 0006 | |

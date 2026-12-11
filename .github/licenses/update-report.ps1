@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+#requires -Version 7
 # Rewrites the NuGet inventory of docs/licenses.md, between its "inventory" markers, from the packages of Rotamo.slnx.
 # Versions are left out on purpose: the file changes only when a package or a license does. CI runs this script and
 # fails when the committed file differs.

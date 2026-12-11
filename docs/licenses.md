@@ -40,10 +40,10 @@ packages that do not declare one as an expression come from
 are not part of the solution and are not listed.
 
 The tables below are generated, without versions, so that they change only when a package or a license does. CI fails
-when they are out of date. To update them, after a restore and `dotnet tool restore`:
+when they are out of date. To update them, after a restore and `dotnet tool restore`, with PowerShell 7:
 
-```powershell
-./.github/licenses/update-report.ps1
+```shell
+pwsh -File .github/licenses/update-report.ps1
 ```
 
 <!-- inventory:start -->

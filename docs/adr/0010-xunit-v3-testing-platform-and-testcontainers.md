@@ -18,6 +18,8 @@ platform. Each service and the shared libraries have their own test project, and
 
 ## Consequences
 
-Tests run against the real engines, with the same commands locally and in CI. Running them needs Docker and takes
-longer than in-memory tests. The image tags are repeated in the test fixtures and have to be updated together with the
-AppHost. Hand-written fakes are more code than a mocking library, and show plainly what a test assumes.
+Tests that depend on the behavior of the database or Redis run against the real engines, with the same commands locally
+and in CI; logic that does not depend on it may still use an in-memory provider. Running the suite needs Docker and
+takes longer than in-memory tests alone. The image tags are repeated in the test fixtures and have to be updated
+together with the AppHost. Hand-written fakes are more code than a mocking library, and show plainly what a test
+assumes.

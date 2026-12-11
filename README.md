@@ -30,28 +30,33 @@ Keycloak, OpenBao, RabbitMQ, Azurite and Mailpit already start with the platform
 
 ## Quick start
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), Docker running and Git.
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download), Docker running and Git. The commands work in any
+shell, on Windows, Linux or macOS.
 
-```powershell
+```shell
 git clone https://github.com/leomarcamargo/rotamo.git
 ```
 
-```powershell
+```shell
 cd rotamo
 ```
 
-```powershell
+```shell
 dotnet run --project src/Platform/Rotamo.AppHost
 ```
 
 The first start takes a few minutes. No configuration is needed. Open the dashboard link printed in the console and
-wait for the services to become healthy, then register a vehicle:
+wait for the services to become healthy.
 
-```powershell
-Invoke-RestMethod -Method Post -Uri http://localhost:5102/vehicles -ContentType 'application/json' -Body '{ "plate": "ROT-0001", "status": "Available" }'
+To try it, send the "Create a vehicle" request of
+[Rotamo.Fleet.API.http](src/Services/Fleet/src/Rotamo.Fleet.API/Rotamo.Fleet.API.http) from Visual Studio, Rider or VS
+Code with the REST Client extension, then list the vehicles:
+
+```shell
+curl http://localhost:5102/vehicles
 ```
 
-Each API has an `.http` file with the other requests. Ports, profiles, Docker Compose and demo users are in
+Each API has an `.http` file with its requests. Ports, profiles, Docker Compose and demo users are in
 [local development](docs/runbook/local-dev.md).
 
 ## Stack
