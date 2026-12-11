@@ -5,12 +5,12 @@ using Rotamo.Setup.Abstractions;
 namespace Rotamo.Setup.Brokers;
 
 /// <summary>Declares the exchanges, queues and bindings of the <see cref="TopologyCatalog"/> before any service starts.</summary>
-/// <param name="catalog">The topology to declare.</param>
-/// <param name="adminFactory">Opens the broker connection and gives access to the broker operations.</param>
+/// <param name="topologyCatalog">The topology to declare.</param>
+/// <param name="brokerSessionFactory">Opens the broker connection and gives access to the broker operations.</param>
 /// <param name="logger">The logger.</param>
 internal sealed partial class BrokerTopologyStep(
-    TopologyCatalog catalog,
-    Func<CancellationToken, Task<BrokerSession>> adminFactory,
+    TopologyCatalog topologyCatalog,
+    Func<CancellationToken, Task<BrokerSession>> brokerSessionFactory,
     ILogger<BrokerTopologyStep> logger) : ISetupStep
 {
     /// <inheritdoc />
@@ -20,32 +20,31 @@ internal sealed partial class BrokerTopologyStep(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         // An empty catalog declares nothing, so the broker is not even contacted.
-        if (catalog.Exchanges.Count == 0 && catalog.Queues.Count == 0 && catalog.Bindings.Count == 0)
+        if (topologyCatalog.Exchanges.Count == 0 && topologyCatalog.Queues.Count == 0 && topologyCatalog.Bindings.Count == 0)
         {
             LogEmpty(logger);
             return;
         }
 
-        await using var session = await adminFactory(cancellationToken).ConfigureAwait(false);
-        var admin = session.Admin;
+        await using var brokerSession = await brokerSessionFactory(cancellationToken);
+        var brokerAdmin = brokerSession.Admin;
 
-        foreach (var exchange in catalog.Exchanges)
+        foreach (var exchange in topologyCatalog.Exchanges)
         {
-            await admin.DeclareExchangeAsync(exchange.Name, cancellationToken).ConfigureAwait(false);
+            await brokerAdmin.DeclareExchangeAsync(exchange.Name, cancellationToken);
         }
 
-        foreach (var queue in catalog.Queues)
+        foreach (var queue in topologyCatalog.Queues)
         {
-            await admin.DeclareQueueAsync(queue.Name, cancellationToken).ConfigureAwait(false);
+            await brokerAdmin.DeclareQueueAsync(queue.Name, cancellationToken);
         }
 
-        foreach (var binding in catalog.Bindings)
+        foreach (var binding in topologyCatalog.Bindings)
         {
-            await admin.BindAsync(binding.Exchange, binding.Queue, binding.RoutingKey, cancellationToken)
-                .ConfigureAwait(false);
+            await brokerAdmin.BindAsync(binding.Exchange, binding.Queue, binding.RoutingKey, cancellationToken);
         }
 
-        LogDeclared(logger, catalog.Exchanges.Count, catalog.Queues.Count, catalog.Bindings.Count);
+        LogDeclared(logger, topologyCatalog.Exchanges.Count, topologyCatalog.Queues.Count, topologyCatalog.Bindings.Count);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The topology catalog is empty: nothing to declare.")]

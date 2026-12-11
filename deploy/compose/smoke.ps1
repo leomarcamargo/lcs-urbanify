@@ -39,8 +39,8 @@ if ($configExitCode -ne 0 -or $warnings -match 'variable is not set') {
 
 $projects = @(
     'src/Platform/Rotamo.Setup'
-    'src/Services/Fleet/src/Rotamo.Fleet.API'
-    'src/Services/Rides/src/Rotamo.Rides.API'
+    'src/Services/Fleet/Rotamo.Fleet.API'
+    'src/Services/Rides/Rotamo.Rides.API'
 )
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.

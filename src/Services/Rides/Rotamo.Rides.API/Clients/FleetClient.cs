@@ -1,0 +1,37 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Rides.API.Clients.Dtos;
+using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Enums;
+
+namespace Rotamo.Rides.API.Clients;
+
+/// <summary>The HTTP implementation of <see cref="IFleetClient"/>.</summary>
+/// <param name="httpClient">The client pointed at the Fleet service.</param>
+internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
+{
+    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <inheritdoc />
+    public async Task<FleetVehicleStatus> GetVehicleStatusAsync(
+        Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(StatusUri(vehicleId), cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            throw new EntityNotFoundException("Vehicle", vehicleId);
+
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content
+            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonOptions, cancellationToken);
+
+        return body?.Status ?? throw new InvalidOperationException("Fleet returned an empty vehicle status.");
+    }
+
+    private static Uri StatusUri(Guid vehicleId) => new($"/vehicles/{vehicleId}/status", UriKind.Relative);
+}

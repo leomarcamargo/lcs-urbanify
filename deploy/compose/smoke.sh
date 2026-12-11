@@ -40,7 +40,7 @@ if [[ "$warnings" == *"variable is not set"* ]]; then
 fi
 
 # Without LocalRegistry the SDK may pick another container runtime of the machine, which Compose cannot see.
-for project in src/Platform/Rotamo.Setup src/Services/Fleet/src/Rotamo.Fleet.API src/Services/Rides/src/Rotamo.Rides.API; do
+for project in src/Platform/Rotamo.Setup src/Services/Fleet/Rotamo.Fleet.API src/Services/Rides/Rotamo.Rides.API; do
   dotnet publish "$project" --configuration Release -t:PublishContainer -p:LocalRegistry=Docker
 done
 

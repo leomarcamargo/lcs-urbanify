@@ -1,0 +1,34 @@
+using Rotamo.Infrastructure.Api.Extensions;
+using Rotamo.Infrastructure.CrossCutting.Redis.Extensions;
+using Rotamo.Rides.API.Clients;
+using Rotamo.Rides.API.Endpoints;
+using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Extensions;
+using Rotamo.Rides.Infrastructure.Data.Extensions;
+using Rotamo.ServiceDefaults;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+builder.AddRidesData();
+builder.AddRedisClient("redis");
+builder.Services.AddRedisDistributedLock();
+builder.Services.AddRidesApplication();
+
+// "fleet" is resolved by service discovery.
+builder.Services.AddHttpClient<IFleetClient, FleetClient>(client => client.BaseAddress = new Uri("http://fleet"));
+
+builder.Services.AddApiDefaults();
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
+
+app.MapDefaultEndpoints();
+app.MapRideEndpoints();
+
+await app.RunAsync();

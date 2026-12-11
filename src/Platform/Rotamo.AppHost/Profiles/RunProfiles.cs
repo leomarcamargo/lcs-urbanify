@@ -49,9 +49,7 @@ internal static class RunProfiles
         var name = new ConfigurationBuilder().AddCommandLine(args).Build()["profile"];
 
         if (name is null && args.Contains("--profile", StringComparer.OrdinalIgnoreCase))
-        {
             throw new ArgumentException($"--profile needs a value: {string.Join(", ", Names)}.", nameof(args));
-        }
 
         return Resolve(name ?? All);
     }
@@ -86,9 +84,7 @@ internal static class RunProfiles
         HashSet<AppHostResource> resources)
     {
         if (services.Contains(service))
-        {
             return;
-        }
 
         var dependencies = _dependencies[service];
 

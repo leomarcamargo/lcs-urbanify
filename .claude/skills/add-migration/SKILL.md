@@ -10,7 +10,7 @@ description: Create an EF Core migration for a service with dotnet ef and review
    it has a design-time factory in `Factories/`, so nothing needs to be running:
 
    ```shell
-   dotnet ef migrations add <Name> --project src/Services/<Service>/src/Rotamo.<Service>.Infrastructure.Data --startup-project src/Services/<Service>/src/Rotamo.<Service>.Infrastructure.Data --output-dir Migrations
+   dotnet ef migrations add <Name> --project src/Services/<Service>/Rotamo.<Service>.Infrastructure.Data --startup-project src/Services/<Service>/Rotamo.<Service>.Infrastructure.Data --output-dir Migrations
    ```
 
 3. Read the generated migration. Look for dropped columns or tables, a drop and add where a rename was meant, new
@@ -24,4 +24,4 @@ description: Create an EF Core migration for a service with dotnet ef and review
 `Rotamo.Setup` applies the migration on the next start. Never call `Migrate()` from a service.
 
 A service without a design-time factory needs one first: copy the pattern of
-`src/Services/Rides/src/Rotamo.Rides.Infrastructure.Data/Factories/RidesDbContextFactory.cs`.
+`src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Factories/RidesDbContextFactory.cs`.

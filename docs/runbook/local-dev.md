@@ -127,11 +127,11 @@ dotnet publish src/Platform/Rotamo.Setup -c Release -t:PublishContainer -p:Local
 ```
 
 ```shell
-dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
+dotnet publish src/Services/Fleet/Rotamo.Fleet.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
 ```shell
-dotnet publish src/Services/Rides/src/Rotamo.Rides.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
+dotnet publish src/Services/Rides/Rotamo.Rides.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
 ```shell
@@ -195,6 +195,20 @@ values, or the volumes were created with other values, remove the containers and
 `Rotamo.Setup` runs on every start, creates one database (`<service>-db`) and one login (`<service>`) per service, and
 then exits. The login passwords are the `sql-login-<service>-password` parameters. The AppHost generates them on the
 first run and keeps them in its user secrets.
+
+### Recreate one database
+
+Some migrations cannot convert existing rows. After `AddVehicleStateMachine`, a `fleet-db` that already holds vehicles
+has to be recreated: the old numeric status is kept as text and read with another meaning, and the new columns are
+empty. Stop the services, connect to `localhost,14333` as `sa`, with the value of the `sql-password`
+[parameter](#apphost-parameters) as password, and run:
+
+```sql
+DROP DATABASE [fleet-db];
+```
+
+The next start creates the database again, empty. Rides still in progress in `rides-db` point to the removed vehicles;
+finish or cancel them, or drop `rides-db` too.
 
 ### Keycloak realm `rotamo`
 

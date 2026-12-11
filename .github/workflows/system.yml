@@ -39,7 +39,7 @@ jobs:
       # The services and the shared libraries test themselves in their own workflows.
       - name: Test the platform projects
         run: |
-          for project in src/Platform/tests/*/*.csproj; do
+          for project in tests/Platform/*/*.csproj; do
             dotnet test --project "$project" --no-build --configuration Release
           done
 

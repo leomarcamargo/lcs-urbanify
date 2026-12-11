@@ -6,10 +6,10 @@ namespace Rotamo.Setup.Migrations;
 /// <summary>Applies the EF Core migrations of one service database.</summary>
 /// <typeparam name="TContext">The database context of the service.</typeparam>
 /// <param name="service">The service name.</param>
-/// <param name="createContext">Creates a context connected to the service database.</param>
+/// <param name="createDbContext">Creates a context connected to the service database.</param>
 internal sealed class DbContextServiceMigration<TContext>(
     string service,
-    Func<TContext> createContext) : IServiceMigration
+    Func<TContext> createDbContext) : IServiceMigration
     where TContext : DbContext
 {
     /// <inheritdoc />
@@ -18,7 +18,7 @@ internal sealed class DbContextServiceMigration<TContext>(
     /// <inheritdoc />
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
-        await using var context = createContext();
-        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        await using var dbContext = createDbContext();
+        await dbContext.Database.MigrateAsync(cancellationToken);
     }
 }

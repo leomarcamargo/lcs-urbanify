@@ -28,7 +28,8 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 
 - `src/Platform/`: AppHost, ServiceDefaults and the one-shot Setup (databases, logins, migrations, broker topology).
 - `src/BuildingBlocks/`: shared technical libraries, with no business rules.
-- `src/Services/<Service>/`: its own `.slnx`, `src/` (Domain, Application, Infrastructure.Data, API), `tests/`, README.
+- `src/Services/<Service>/`: its own `.slnx`, the projects (Domain, Application, Infrastructure.Data, API) and README.
+- `tests/`: every test project, in `BuildingBlocks/`, `Platform/` and `Services/<Service>/`. `src/` holds no tests.
 - `infra/` (Keycloak and OpenBao images), `deploy/compose/` (generated), `docs/` (ADRs go in `docs/adr/`).
 
 ## Architecture rules
@@ -44,7 +45,10 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 
 - One type per `.cs` file, including nested types and test fakes. Fix an older violation when you notice it and say so.
 - Folders by role, plural names; namespaces follow folders; nothing loose in a project root.
+- Dependencies are named after their type (`IVehicleRepository vehicleRepository`, never `vehicles`).
 - Declarations with two or more parameters have one parameter per line.
+- An `if` with a one-line condition, a single one-line statement and no `else` has no braces; the statement goes on the
+  next line.
 - In a multi-line condition, `&&` and `||` end the line.
 - Code comments are in English.
 - Test methods are named `Method_WhenScenario_ShouldResult`; leave `WhenScenario` out when there is none.

@@ -13,8 +13,8 @@ come from the story.
 
 - `dotnet new sln -n Rotamo.<Service> --format slnx -o src/Services/<Service>`
 - `dotnet new classlib` for `Domain`, `Application` and `Infrastructure.Data`, and `dotnet new web` for `API`, each as
-  `src/Services/<Service>/src/Rotamo.<Service>.<Layer>`. A Worker only when the story needs one.
-- `dotnet new console` for `tests/Rotamo.<Service>.Tests`, then match the Rides test project (xUnit v3, MTP).
+  `src/Services/<Service>/Rotamo.<Service>.<Layer>`. A Worker only when the story needs one.
+- `dotnet new console` for `tests/Services/<Service>/Rotamo.<Service>.Tests`, then match the Rides test project (xUnit v3, MTP).
 - `dotnet add <project> reference` and `dotnet add <project> package` as in Rides.
 - Remove template files and properties that `Directory.Build.props` already sets. Set `ContainerRepository` in the API.
 

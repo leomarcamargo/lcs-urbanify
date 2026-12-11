@@ -64,7 +64,7 @@ internal static class SetupServiceCollectionExtensions
         this IServiceCollection services,
         string service,
         string sqlConnectionString,
-        Func<DbContextOptions<TContext>, TContext> createContext)
+        Func<DbContextOptions<TContext>, TContext> createDbContext)
         where TContext : DbContext
     {
         var connectionString = new SqlConnectionStringBuilder(sqlConnectionString)
@@ -74,16 +74,16 @@ internal static class SetupServiceCollectionExtensions
 
         services.AddSingleton<IServiceMigration>(new DbContextServiceMigration<TContext>(
             service,
-            () => createContext(new DbContextOptionsBuilder<TContext>().UseSqlServer(connectionString).Options)));
+            () => createDbContext(new DbContextOptionsBuilder<TContext>().UseSqlServer(connectionString).Options)));
     }
 
     private static async Task<BrokerSession> OpenBrokerSessionAsync(
         string connectionString,
         CancellationToken cancellationToken)
     {
-        var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
-        var connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var connectionFactory = new ConnectionFactory { Uri = new Uri(connectionString) };
+        var connection = await connectionFactory.CreateConnectionAsync(cancellationToken);
+        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
         return new BrokerSession(new RabbitMqBrokerAdmin(channel), new RabbitMqConnectionHandle(channel, connection));
     }

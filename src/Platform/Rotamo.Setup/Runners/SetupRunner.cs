@@ -5,22 +5,22 @@ using Rotamo.Setup.Abstractions;
 namespace Rotamo.Setup.Runners;
 
 /// <summary>Runs the setup steps in order and stops the host, with exit code 0 on success and 1 on failure.</summary>
-/// <param name="steps">The steps, in the order they run.</param>
-/// <param name="lifetime">Used to stop the host when the run ends.</param>
+/// <param name="setupSteps">The steps, in the order they run.</param>
+/// <param name="hostApplicationLifetime">Used to stop the host when the run ends.</param>
 /// <param name="logger">The logger.</param>
 internal sealed partial class SetupRunner(
-    IEnumerable<ISetupStep> steps,
-    IHostApplicationLifetime lifetime,
+    IEnumerable<ISetupStep> setupSteps,
+    IHostApplicationLifetime hostApplicationLifetime,
     ILogger<SetupRunner> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         try
         {
-            foreach (var step in steps)
+            foreach (var setupStep in setupSteps)
             {
-                LogStarting(logger, step.Name);
-                await step.RunAsync(stoppingToken).ConfigureAwait(false);
+                LogStarting(logger, setupStep.Name);
+                await setupStep.RunAsync(stoppingToken);
             }
 
             LogCompleted(logger);
@@ -38,7 +38,7 @@ internal sealed partial class SetupRunner(
         }
         finally
         {
-            lifetime.StopApplication();
+            hostApplicationLifetime.StopApplication();
         }
     }
 
