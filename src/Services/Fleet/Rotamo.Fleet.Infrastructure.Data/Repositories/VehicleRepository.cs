@@ -16,6 +16,9 @@ internal sealed class VehicleRepository(FleetDbContext fleetDbContext) : IVehicl
     private const int DuplicateIndexKey = 2601;
     private const int DuplicateConstraintKey = 2627;
 
+    // The most vehicles one expiry run releases; the next run takes the rest.
+    private const int ExpiredBatchSize = 100;
+
     /// <inheritdoc />
     public async Task<(IReadOnlyList<Vehicle> Items, int TotalCount)> ListAsync(
         VehicleStatus? status,
@@ -76,7 +79,9 @@ internal sealed class VehicleRepository(FleetDbContext fleetDbContext) : IVehicl
         CancellationToken cancellationToken) =>
         await fleetDbContext.Vehicles
             .Where(vehicle => vehicle.Status == VehicleStatus.Reserved && vehicle.ReservedUntil <= now)
+            .OrderBy(vehicle => vehicle.ReservedUntil)
             .Select(vehicle => vehicle.Id)
+            .Take(ExpiredBatchSize)
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />

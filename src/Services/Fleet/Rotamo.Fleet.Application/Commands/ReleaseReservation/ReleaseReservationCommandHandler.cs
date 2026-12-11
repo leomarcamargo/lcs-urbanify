@@ -26,14 +26,16 @@ public sealed class ReleaseReservationCommandHandler(IVehicleRepository vehicleR
                 ?? throw new EntityNotFoundException(nameof(Vehicle), request.VehicleId);
 
             var reservation = await vehicleRepository.FindReservationAsync(request.RideId, cancellationToken);
-            if (reservation is null ||
-                reservation.VehicleId != vehicle.Id ||
-                reservation.Status is not (ReservationStatus.Active or ReservationStatus.Confirmed))
-            {
-                return Unit.Value;
-            }
+            var reservationHolds = reservation is { Status: ReservationStatus.Active or ReservationStatus.Confirmed } &&
+                reservation.VehicleId == vehicle.Id;
 
-            reservation.Release();
+            // A vehicle held before reservations existed has no row: the ride still releases it.
+            var heldWithoutReservation = reservation is null && vehicle.RideId == request.RideId;
+
+            if (!reservationHolds && !heldWithoutReservation)
+                return Unit.Value;
+
+            reservation?.Release();
             vehicle.Release(request.RideId);
 
             if (await vehicleRepository.TrySaveChangesAsync(cancellationToken))

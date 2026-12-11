@@ -40,7 +40,8 @@ starts and releases the vehicle when it ends. Rides starts calling these routes 
 - **One reservation per ride.** The ride is the key of the `Reservations` table. Repeating the request returns the same
   response; after the reservation is released or expires, or on another vehicle, the key gets 409.
 - **Expiry.** A reservation that is not confirmed expires. A job in the API releases the vehicle, which stays
-  `Reserved` until the job runs.
+  `Reserved` until the job runs, but a new reservation does not wait for it: it takes over a vehicle whose
+  reservation is past its deadline. Each run releases up to 100 vehicles, the oldest first.
 
 | Setting | Default | Meaning |
 |---|---|---|

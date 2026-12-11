@@ -29,7 +29,9 @@ public sealed class ReleaseExpiredReservationsCommandHandler(
                 continue;
 
             var reservation = await vehicleRepository.FindReservationAsync(rideId, cancellationToken);
-            reservation?.Expire();
+            if (reservation?.Status == ReservationStatus.Active)
+                reservation.Expire();
+
             vehicle.Release(rideId);
 
             if (await vehicleRepository.TrySaveChangesAsync(cancellationToken))

@@ -57,7 +57,7 @@ public interface IVehicleRepository
         Guid rideId,
         CancellationToken cancellationToken);
 
-    /// <summary>Lists the reserved vehicles whose reservation is past its deadline.</summary>
+    /// <summary>Lists the reserved vehicles whose reservation is past its deadline, the oldest first, up to a batch.</summary>
     /// <param name="now">The current time.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
     /// <returns>The vehicle identifiers.</returns>

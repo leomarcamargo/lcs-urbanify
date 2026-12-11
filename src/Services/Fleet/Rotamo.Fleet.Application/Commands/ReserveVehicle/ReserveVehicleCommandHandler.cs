@@ -6,6 +6,7 @@ using Rotamo.Fleet.Application.Mappings;
 using Rotamo.Fleet.Application.Options;
 using Rotamo.Fleet.Domain.Abstractions;
 using Rotamo.Fleet.Domain.Entities;
+using Rotamo.Fleet.Domain.Enums;
 
 namespace Rotamo.Fleet.Application.Commands.ReserveVehicle;
 
@@ -35,7 +36,10 @@ public sealed class ReserveVehicleCommandHandler(
         if (existing is not null)
             return Repeat(existing, request);
 
-        var until = timeProvider.GetUtcNow().Add(reservationOptions.Value.Duration);
+        var now = timeProvider.GetUtcNow();
+        await ReleaseLapsedReservationAsync(vehicle, now, cancellationToken);
+
+        var until = now.Add(reservationOptions.Value.Duration);
         var reservation = vehicle.Reserve(request.RideId, until, timeProvider);
         vehicleRepository.Add(reservation);
 
@@ -46,6 +50,22 @@ public sealed class ReserveVehicleCommandHandler(
             ?? throw new BusinessException($"Vehicle '{request.VehicleId}' was taken by another request");
 
         return Repeat(winner, request);
+    }
+
+    // A reservation past its deadline no longer holds the vehicle, even before the job releases it.
+    private async Task ReleaseLapsedReservationAsync(
+        Vehicle vehicle,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (vehicle is not { Status: VehicleStatus.Reserved, RideId: { } lapsedRideId } || vehicle.ReservedUntil > now)
+            return;
+
+        var lapsed = await vehicleRepository.FindReservationAsync(lapsedRideId, cancellationToken);
+        if (lapsed?.Status == ReservationStatus.Active)
+            lapsed.Expire();
+
+        vehicle.Release(lapsedRideId);
     }
 
     private ReservationDto Repeat(
