@@ -72,6 +72,7 @@ These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.Servi
 - **Declarations with two or more parameters have one parameter per line.** Calls and lambdas are not affected.
 - In a multi-line condition, **`&&` and `||` end the line**.
 - **Comments are in English**, including XML documentation.
+- **Test methods are named `Method_WhenScenario_ShouldResult`**, each part in PascalCase, as in `StartRide_WhenTheVehicleIsLocked_ShouldReturnConflict`. `Method` is the member under test, or the use case in endpoint tests; `WhenScenario` is left out when there is none.
 - **Migrations come only from `dotnet ef migrations add`** and are never edited. To change one, change the model and generate it again.
 - **Projects, solutions, references and packages are created with the `dotnet` CLI**, not written by hand, and folders are not created with `mkdir`.
 - **Agree on structural changes first**: a new folder, project or package, or moving a type between layers.
@@ -98,7 +99,7 @@ Pull requests are merged with **squash merge**, so `main` has exactly one commit
 |---|---|---|
 | `building-blocks.yml` | `src/BuildingBlocks/`, build files | Build and tests of the shared libraries |
 | `service-fleet.yml`, `service-rides.yml` | The service folder, `src/BuildingBlocks/`, `Rotamo.ServiceDefaults`, build files | Build, tests and the container image as an artifact |
-| `system.yml` | Anything | Full build, platform tests, formatting, licenses, vulnerable packages, Compose file and Compose smoke test |
+| `system.yml` | Anything | Full build, platform tests, formatting, licenses and license report, vulnerable packages, Compose file and Compose smoke test |
 
 Build files are `Directory.*`, `global.json`, `.editorconfig`, `.config/` and the workflows and actions themselves. A push to `main` runs everything.
 
@@ -109,6 +110,8 @@ A new service adds its workflow and, in `pr-validation.yml`, its filter, its job
 Only the licenses in [`.github/licenses/allowed-licenses.json`](.github/licenses/allowed-licenses.json) are accepted. [`package-overrides.json`](.github/licenses/package-overrides.json) states the license of the packages that do not declare it as an expression. Each entry is bound to one version: after an update, read the license of the new version before changing the entry.
 
 The two `LicenseRef-Microsoft-*` entries are accepted exceptions. They are proprietary native libraries that come with `Microsoft.Data.SqlClient`.
+
+[`docs/licenses.md`](docs/licenses.md) lists every package and its license, without versions. When a package is added or removed, or a license changes, run `pwsh -File .github/licenses/update-report.ps1` and commit the result; CI fails otherwise.
 
 ## Local checks
 
@@ -121,9 +124,10 @@ dotnet test --solution Rotamo.slnx --no-build
 dotnet format Rotamo.slnx --verify-no-changes
 dotnet tool restore
 dotnet nuget-license --input Rotamo.slnx --include-transitive --error-only --allowed-license-types .github/licenses/allowed-licenses.json --override-package-information .github/licenses/package-overrides.json
+pwsh -File .github/licenses/update-report.ps1
 dotnet aspire publish -o deploy/compose
 ```
 
-The last command must leave no change to commit, unless the pull request changes the AppHost.
+The last two commands must leave no change to commit, unless the pull request changes packages or the AppHost.
 
 Warnings are treated as errors (`Directory.Build.props`), and package versions are managed centrally in `Directory.Packages.props`: project files reference packages without a version.

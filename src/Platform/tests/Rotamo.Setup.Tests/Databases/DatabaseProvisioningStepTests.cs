@@ -19,7 +19,7 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _sql.DisposeAsync();
 
     [Fact]
-    public async Task Creates_a_database_and_a_login_per_service_limited_to_its_own_database()
+    public async Task RunAsync_ShouldCreateADatabaseAndARestrictedLoginPerService()
     {
         await CreateStep().RunAsync(TestContext.Current.CancellationToken);
 
@@ -39,7 +39,7 @@ public sealed class DatabaseProvisioningStepTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Can_run_again_and_applies_a_changed_password()
+    public async Task RunAsync_WhenRunAgainWithAChangedPassword_ShouldApplyIt()
     {
         await CreateStep().RunAsync(TestContext.Current.CancellationToken);
         await CreateStep(passwordSuffix: "-changed").RunAsync(TestContext.Current.CancellationToken);

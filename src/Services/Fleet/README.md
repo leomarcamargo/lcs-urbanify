@@ -28,7 +28,7 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 
 `fleet-db`, accessed with the `fleet` login. `Rotamo.Setup` applies the migrations; the API never does. To add one:
 
-```powershell
+```shell
 dotnet ef migrations add <Name> --project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --startup-project src/Services/Fleet/src/Rotamo.Fleet.Infrastructure.Data --output-dir Migrations
 ```
 
@@ -36,7 +36,7 @@ dotnet ef migrations add <Name> --project src/Services/Fleet/src/Rotamo.Fleet.In
 
 Docker must be running. The `fleet` profile starts only Fleet and the infrastructure it needs:
 
-```powershell
+```shell
 aspire run -- --profile fleet
 ```
 
@@ -47,6 +47,6 @@ In Visual Studio, open `Rotamo.Fleet.slnx` and choose the `fleet` startup profil
 
 Docker must be running.
 
-```powershell
+```shell
 dotnet test --solution src/Services/Fleet/Rotamo.Fleet.slnx
 ```

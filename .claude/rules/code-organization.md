@@ -34,6 +34,19 @@ public Task<Ride?> FindByIdAsync(
 - Comments, including XML documentation, are in English.
 - XML documentation is optional, but when present it covers every parameter and type parameter.
 
+## Test names
+
+Test methods are named `Method_WhenScenario_ShouldResult`, each part in PascalCase.
+
+- `Method` is the member under test (`Resolve`, `SaveChangesAsync`). In endpoint tests it is the use case
+  (`CreateVehicle`, `StartRide`).
+- Leave `WhenScenario` out when there is no particular scenario: `RunAsync_ShouldDeclareExchangesThenQueuesThenBindings`.
+- The result starts with `Should` and names the outcome, not the status code number: `ShouldReturnNotFound`.
+
+```csharp
+public async Task StartRide_WhenTheVehicleIsLocked_ShouldReturnConflict()
+```
+
 ## Structural changes
 
 Ask the maintainer before creating a folder, project or package, or moving a type between layers, unless the approved

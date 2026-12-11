@@ -55,6 +55,14 @@ jobs:
           --allowed-license-types .github/licenses/allowed-licenses.json
           --override-package-information .github/licenses/package-overrides.json
 
+      - name: Check that the license report is up to date
+        run: |
+          pwsh -NoProfile -File .github/licenses/update-report.ps1
+          if ! git diff --exit-code docs/licenses.md; then
+            echo "::error title=Outdated license report::Run 'pwsh -File .github/licenses/update-report.ps1' and commit the result."
+            exit 1
+          fi
+
       # "dotnet list package" exits with 0 even when it finds something, so the JSON report is checked.
       - name: Check vulnerable packages
         run: |

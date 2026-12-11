@@ -1,22 +1,60 @@
 # Local development
 
-> Minimal version created with the identity and secrets images (#4). Story #12 expands it with prerequisites,
-> profiles and the Compose workflow.
+Everything runs on your machine, and every external provider is simulated. The platform starts in one of two ways:
+with Aspire, to develop and debug, or with Docker Compose, to run it all in containers. Both use the same addresses.
+
+## Prerequisites
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Git | any recent | cloning the repository |
+| .NET SDK | 11.0.100 or later 11.0 (`global.json`) | everything |
+| Docker Desktop or another Docker engine | running | the infrastructure and the tests |
+| Aspire CLI | 17 | `aspire run`; optional, see below |
+| PowerShell | 7 | only `smoke.ps1`, the license report script and the Claude Code hooks |
+
+The repository pins the Aspire CLI as a local tool, so after `dotnet tool restore` you can type `dotnet aspire` wherever
+this page says `aspire`.
+
+The commands on this page work in any shell, on Windows, Linux or macOS. In Windows PowerShell 5.1, type `curl.exe`
+instead of `curl`.
 
 ## Run
 
-Docker must be running.
+From the repository root:
 
-```powershell
+```shell
+aspire run
+```
+
+Or without the Aspire CLI:
+
+```shell
 dotnet run --project src/Platform/Rotamo.AppHost
 ```
 
-| Resource | Address |
-|---|---|
-| Fleet API | <http://localhost:5102> |
-| Rides API | <http://localhost:5103> |
+The first start downloads the images and builds Keycloak and OpenBao, so it takes a few minutes. No value has to be
+typed: the development passwords are in the repository. The console prints the link to the Aspire dashboard, where
+`setup` ends as finished and everything else becomes healthy.
 
-### Run profiles
+## Addresses
+
+| Resource | Address | Sign in |
+|---|---|---|
+| Fleet API | <http://localhost:5102> | none yet |
+| Rides API | <http://localhost:5103> | none yet |
+| Keycloak | <http://localhost:18080> (health on 19000) | [admin](#keycloak-realm-rotamo) |
+| OpenBao | <http://localhost:8200> | [root token](#openbao) |
+| RabbitMQ management | <http://localhost:15672> (AMQP on 5672) | `rotamo` / `rotamo-rabbitmq-dev` |
+| Mailpit | <http://localhost:8025> (SMTP on 1025) | none |
+| SQL Server | `localhost,14333` | `sa` / `Rotamo-Sql-Dev1` |
+| Redis | `localhost:6380` | Aspire: generated password, shown in the dashboard. Compose: `rotamo-redis-dev` |
+| Azurite (Blob) | <http://localhost:10000> | emulator account |
+
+The APIs expose `/health` and `/alive`. With Aspire they also serve their OpenAPI document at `/openapi/v1.json`. Each
+one has an `.http` file with example requests next to its project.
+
+## Run profiles
 
 A profile starts one service with the services it calls and the infrastructure they need. Without `--profile`,
 everything starts.
@@ -27,18 +65,24 @@ everything starts.
 | `fleet` | Fleet | Redis, Azurite, Keycloak, OpenBao |
 | `rides` | Fleet, Rides | Redis, Keycloak, OpenBao |
 
-```powershell
+```shell
 aspire run -- --profile rides
 ```
 
-```powershell
+```shell
 dotnet run --project src/Platform/Rotamo.AppHost --launch-profile rides
 ```
 
 The same names are launch profiles of the AppHost, so an IDE can start one of them. The Fleet and Rides solutions
 include the AppHost, and their `.slnLaunch` file lets Visual Studio start it with the profile of the service.
 
-### Debugging from a service solution
+Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
+uses.
+
+The dependency map is in `src/Platform/Rotamo.AppHost/Profiles/RunProfiles.cs`. A story that makes a service use a new
+resource or call another service updates it there.
+
+## Debugging from a service solution
 
 F5 in Visual Studio 2026 on `Rotamo.Rides.slnx`, with the AppHost running the `rides` profile, attaches the debugger to
 Rides.API: breakpoints are hit without attaching by hand.
@@ -48,15 +92,11 @@ Visual Studio only starts projects that are loaded in the open solution. A servi
 needs. Without them, the resource fails to start with `Don't know how to launch project`. A story that makes a service
 call another one adds that service's projects to the caller's solution. `aspire run` has no such requirement.
 
-Persistent containers started by another profile keep running in Docker. The dashboard shows what the current profile
-uses.
+## Tests
 
-The dependency map is in `src/Platform/Rotamo.AppHost/Profiles/RunProfiles.cs`. A story that makes a service use a new
-resource or call another service updates it there.
+The tests start their own containers, so they need Docker but not a running platform:
 
-The tests start their own containers, so they also need Docker:
-
-```powershell
+```shell
 dotnet test --solution Rotamo.slnx
 ```
 
@@ -65,11 +105,11 @@ dotnet test --solution Rotamo.slnx
 `deploy/compose/docker-compose.yaml` runs the `all` profile entirely in containers. It is generated from the AppHost:
 never edit it by hand. After a change in the AppHost, regenerate it and commit the result:
 
-```powershell
+```shell
 dotnet tool restore
 ```
 
-```powershell
+```shell
 dotnet aspire publish -o deploy/compose
 ```
 
@@ -82,38 +122,47 @@ is in `docker compose logs compose-dashboard`.
 To run it, build the service images with the .NET SDK, then copy the development values over `.env` (`aspire publish`
 writes that file with empty values):
 
-```powershell
-dotnet publish src/Platform/Rotamo.Setup -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```shell
+dotnet publish src/Platform/Rotamo.Setup -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
-```powershell
-dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```shell
+dotnet publish src/Services/Fleet/src/Rotamo.Fleet.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
-```powershell
-dotnet publish src/Services/Rides/src/Rotamo.Rides.API -c Release /t:PublishContainer -p:LocalRegistry=Docker
+```shell
+dotnet publish src/Services/Rides/src/Rotamo.Rides.API -c Release -t:PublishContainer -p:LocalRegistry=Docker
 ```
 
-```powershell
-Copy-Item deploy/compose/.env.example deploy/compose/.env
+```shell
+cp deploy/compose/.env.example deploy/compose/.env
 ```
 
-```powershell
+```shell
 docker compose -f deploy/compose/docker-compose.yaml up -d --build --wait
 ```
 
 `LocalRegistry=Docker` matters on a machine with more than one container runtime: the SDK may otherwise store the image
-where Compose cannot see it. The images are not published to a registry yet, so running the Compose file still needs the .NET SDK.
+where Compose cannot see it. The images are not published to a registry yet, so running the Compose file still needs
+the .NET SDK.
 
-`smoke.ps1` (or `smoke.sh`) does all of the above in a separate Compose project, checks a Keycloak token, the `/health`
-of each service and the OpenBao seed, and removes what it started:
+The smoke test does all of the above in a separate Compose project, checks a Keycloak token, the `/health` of each
+service and the OpenBao seed, and removes what it started. On Linux or macOS:
 
-```powershell
-./deploy/compose/smoke.ps1
+```shell
+./deploy/compose/smoke.sh
+```
+
+On Windows, with PowerShell 7:
+
+```shell
+pwsh -File deploy/compose/smoke.ps1
 ```
 
 A story that adds a service, a resource or a parameter adds its healthcheck and ports in the AppHost
-(`PublishToCompose`), its image to both smoke scripts and its values to `.env.example`.
+(`PublishToCompose`), its image to both smoke scripts and its values to `.env.example`. A new parameter without a
+generated default also gets a value in the AppHost's `appsettings.Development.json` and a row in
+[AppHost parameters](#apphost-parameters).
 
 ## Development credentials
 
@@ -122,26 +171,30 @@ developer machine.
 
 ### AppHost parameters
 
-The AppHost reads its secret parameters from user secrets (`Parameters:<name>`). The dashboard prompts for any value
-that is missing. Suggested development values:
-
-| Parameter | Suggested value |
+| Parameter | Development value |
 |---|---|
+| `sql-password` | `Rotamo-Sql-Dev1` |
+| `rabbitmq-user` | `rotamo` |
+| `rabbitmq-password` | `rotamo-rabbitmq-dev` |
 | `keycloak-admin-user` | `admin` |
 | `keycloak-admin-password` | `Admin#Dev1` |
 | `openbao-root-token` | `rotamo-dev-root-token` |
 
-```powershell
-dotnet user-secrets set Parameters:keycloak-admin-user admin --project src/Platform/Rotamo.AppHost
-dotnet user-secrets set Parameters:keycloak-admin-password 'Admin#Dev1' --project src/Platform/Rotamo.AppHost
-dotnet user-secrets set Parameters:openbao-root-token rotamo-dev-root-token --project src/Platform/Rotamo.AppHost
+They come from `src/Platform/Rotamo.AppHost/appsettings.Development.json`. A value in the AppHost user secrets wins:
+
+```shell
+dotnet user-secrets set Parameters:sql-password '<password>' --project src/Platform/Rotamo.AppHost
 ```
+
+SQL Server and RabbitMQ keep the password they were created with in their data volume. If you change one of these
+values, or the volumes were created with other values, remove the containers and the volumes `rotamo-sql-data` and
+`rotamo-rabbitmq-data` before starting again. This deletes the local data.
 
 ### SQL Server logins
 
 `Rotamo.Setup` runs on every start, creates one database (`<service>-db`) and one login (`<service>`) per service, and
 then exits. The login passwords are the `sql-login-<service>-password` parameters. The AppHost generates them on the
-first run and keeps them in its user secrets, so no manual step is needed.
+first run and keeps them in its user secrets.
 
 ### Keycloak realm `rotamo`
 
@@ -158,9 +211,8 @@ Admin console: <http://localhost:18080> (user and password from the parameters a
 
 Get a token with the test client:
 
-```powershell
-curl -X POST http://localhost:18080/realms/rotamo/protocol/openid-connect/token `
-  -d grant_type=client_credentials -d client_id=rotamo-test -d client_secret=rotamo-test-dev-secret
+```shell
+curl --data grant_type=client_credentials --data client_id=rotamo-test --data client_secret=rotamo-test-dev-secret http://localhost:18080/realms/rotamo/protocol/openid-connect/token
 ```
 
 The realm is imported from `infra/keycloak/realm-rotamo.json` on every start and Keycloak keeps no volume, so changes
@@ -172,6 +224,6 @@ UI and API: <http://localhost:8200>, logging in with the `openbao-root-token` va
 (in-memory, unsealed) and `infra/openbao/seed.sh` runs on every start. It enables KV v2 at `secret/`, writes the
 policy and AppRole `rotamo-sample`, and stores a fictitious secret:
 
-```powershell
-curl -H "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example
+```shell
+curl --header "X-Vault-Token: rotamo-dev-root-token" http://localhost:8200/v1/secret/data/rotamo/sample/example
 ```

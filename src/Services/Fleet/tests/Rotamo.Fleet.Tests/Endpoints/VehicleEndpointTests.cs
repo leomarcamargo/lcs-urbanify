@@ -13,7 +13,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Creating_a_vehicle_returns_201_and_it_can_be_read_back()
+    public async Task CreateVehicle_WhenTheRequestIsValid_ShouldReturnCreatedAndBeReadable()
     {
         var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = "Available" }, Cancellation);
 
@@ -31,7 +31,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task Creating_a_vehicle_with_a_registered_plate_returns_409()
+    public async Task CreateVehicle_WhenThePlateIsRegistered_ShouldReturnConflict()
     {
         var request = new { plate = NewPlate(), status = "Available" };
         (await _client.PostAsJsonAsync("/vehicles", request, Cancellation)).EnsureSuccessStatusCode();
@@ -45,7 +45,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     [InlineData(null)]
     [InlineData("")]
     [InlineData("ABCDEFGHIJKLMNOP")]
-    public async Task Creating_a_vehicle_with_an_invalid_plate_returns_400(string? plate)
+    public async Task CreateVehicle_WhenThePlateIsInvalid_ShouldReturnBadRequest(string? plate)
     {
         var response = await _client.PostAsJsonAsync("/vehicles", new { plate, status = "Available" }, Cancellation);
 
@@ -53,7 +53,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task Creating_a_vehicle_with_an_unknown_status_returns_400()
+    public async Task CreateVehicle_WhenTheStatusIsUnknown_ShouldReturnBadRequest()
     {
         var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = 99 }, Cancellation);
 
@@ -61,7 +61,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task Updating_to_an_unknown_status_returns_400()
+    public async Task UpdateVehicleStatus_WhenTheStatusIsUnknown_ShouldReturnBadRequest()
     {
         var response = await _client.PatchAsJsonAsync($"/vehicles/{Guid.NewGuid()}/status", new { status = 99 }, Cancellation);
 
@@ -69,7 +69,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     }
 
     [Fact]
-    public async Task Updating_the_status_changes_it()
+    public async Task UpdateVehicleStatus_WhenTheVehicleExists_ShouldChangeIt()
     {
         var created = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = "Available" }, Cancellation);
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetGuid();
@@ -81,18 +81,24 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
         status.GetProperty("status").GetString().ShouldBe("OutOfService");
     }
 
-    [Theory]
-    [InlineData("/vehicles/{0}")]
-    [InlineData("/vehicles/{0}/status")]
-    public async Task Reading_a_missing_vehicle_returns_404(string route)
+    [Fact]
+    public async Task GetVehicleById_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
     {
-        var response = await _client.GetAsync(string.Format(null, route, Guid.NewGuid()), Cancellation);
+        var response = await _client.GetAsync($"/vehicles/{Guid.NewGuid()}", Cancellation);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }
 
     [Fact]
-    public async Task Updating_the_status_of_a_missing_vehicle_returns_404()
+    public async Task GetVehicleStatus_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
+    {
+        var response = await _client.GetAsync($"/vehicles/{Guid.NewGuid()}/status", Cancellation);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task UpdateVehicleStatus_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
     {
         var response = await _client.PatchAsJsonAsync($"/vehicles/{Guid.NewGuid()}/status", new { status = "Available" }, Cancellation);
 

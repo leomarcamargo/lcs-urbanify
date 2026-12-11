@@ -7,7 +7,7 @@ namespace Rotamo.AppHost.Tests.Profiles;
 public sealed class RunProfilesTests
 {
     [Fact]
-    public void Starts_everything_when_no_profile_is_given()
+    public void FromArguments_WhenNoProfileIsGiven_ShouldStartEverything()
     {
         var profile = RunProfiles.FromArguments([]);
 
@@ -17,7 +17,7 @@ public sealed class RunProfilesTests
     }
 
     [Fact]
-    public void Fleet_profile_starts_only_fleet_with_its_storage()
+    public void Resolve_WhenTheProfileIsFleet_ShouldStartOnlyFleetWithItsStorage()
     {
         var profile = RunProfiles.Resolve("fleet");
 
@@ -28,7 +28,7 @@ public sealed class RunProfilesTests
     }
 
     [Fact]
-    public void Rides_profile_brings_fleet_first_and_no_storage()
+    public void Resolve_WhenTheProfileIsRides_ShouldBringFleetFirstWithoutStorage()
     {
         var profile = RunProfiles.Resolve("rides");
 
@@ -42,13 +42,13 @@ public sealed class RunProfilesTests
     [InlineData("--profile", "rides")]
     [InlineData("--profile", "Rides")]
     [InlineData("--profile=rides")]
-    public void Reads_the_profile_from_the_command_line(params string[] args) =>
+    public void FromArguments_WhenTheProfileIsOnTheCommandLine_ShouldReadIt(params string[] args) =>
         RunProfiles.FromArguments(args).Name.ShouldBe("rides");
 
     [Theory]
     [InlineData("--profile", "billing")]
     [InlineData("--profile=")]
     [InlineData("--profile")]
-    public void Rejects_an_unknown_or_missing_profile_listing_the_valid_ones(params string[] args) =>
+    public void FromArguments_WhenTheProfileIsUnknownOrMissing_ShouldThrowListingTheValidOnes(params string[] args) =>
         Should.Throw<ArgumentException>(() => RunProfiles.FromArguments(args)).Message.ShouldContain("rides");
 }

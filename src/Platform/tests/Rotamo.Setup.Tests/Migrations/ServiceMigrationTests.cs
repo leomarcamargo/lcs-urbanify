@@ -18,7 +18,7 @@ public sealed class ServiceMigrationTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await _sql.DisposeAsync();
 
     [Fact]
-    public async Task Each_registered_service_gets_its_tables_in_its_own_database()
+    public async Task MigrateAsync_ShouldCreateTheTablesOfEachServiceInItsOwnDatabase()
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration["ConnectionStrings:sql"] = _sql.GetConnectionString();

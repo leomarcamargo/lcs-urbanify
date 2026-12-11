@@ -11,7 +11,7 @@ public sealed class AuditSaveChangesInterceptorTests
     private static readonly DateTimeOffset _start = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task Saving_a_new_entity_sets_CreatedAt_and_leaves_UpdatedAt_empty()
+    public async Task SaveChangesAsync_WhenTheEntityIsNew_ShouldSetCreatedAtOnly()
     {
         var clock = new FakeTimeProvider(_start);
         await using var context = CreateContext(clock);
@@ -25,7 +25,7 @@ public sealed class AuditSaveChangesInterceptorTests
     }
 
     [Fact]
-    public async Task Saving_a_changed_entity_sets_UpdatedAt_and_keeps_CreatedAt()
+    public async Task SaveChangesAsync_WhenTheEntityChanged_ShouldSetUpdatedAtAndKeepCreatedAt()
     {
         var clock = new FakeTimeProvider(_start);
         await using var context = CreateContext(clock);
@@ -42,7 +42,7 @@ public sealed class AuditSaveChangesInterceptorTests
     }
 
     [Fact]
-    public void Synchronous_save_is_also_stamped()
+    public void SaveChanges_WhenCalledSynchronously_ShouldStampTheEntity()
     {
         var clock = new FakeTimeProvider(_start);
         using var context = CreateContext(clock);
@@ -55,7 +55,7 @@ public sealed class AuditSaveChangesInterceptorTests
     }
 
     [Fact]
-    public async Task Entities_that_are_not_auditable_are_ignored()
+    public async Task SaveChangesAsync_WhenTheEntityIsNotAuditable_ShouldNotThrow()
     {
         var clock = new FakeTimeProvider(_start);
         await using var context = CreateContext(clock);
