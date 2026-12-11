@@ -47,7 +47,8 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 - Folders by role, plural names; namespaces follow folders; nothing loose in a project root.
 - Dependencies are named after their type (`IVehicleRepository vehicleRepository`, never `vehicles`).
 - Declarations with two or more parameters have one parameter per line.
-- An `if` with a single one-line statement has no braces; the statement goes on the next line.
+- An `if` with a one-line condition, a single one-line statement and no `else` has no braces; the statement goes on the
+  next line.
 - In a multi-line condition, `&&` and `||` end the line.
 - Code comments are in English.
 - Test methods are named `Method_WhenScenario_ShouldResult`; leave `WhenScenario` out when there is none.

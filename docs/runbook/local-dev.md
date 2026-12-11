@@ -200,7 +200,8 @@ first run and keeps them in its user secrets.
 
 Some migrations cannot convert existing rows. After `AddVehicleStateMachine`, a `fleet-db` that already holds vehicles
 has to be recreated: the old numeric status is kept as text and read with another meaning, and the new columns are
-empty. Stop the services, connect to `localhost,14333` as `sa` (password `sql-password`) and run:
+empty. Stop the services, connect to `localhost,14333` as `sa`, with the value of the `sql-password`
+[parameter](#apphost-parameters) as password, and run:
 
 ```sql
 DROP DATABASE [fleet-db];
