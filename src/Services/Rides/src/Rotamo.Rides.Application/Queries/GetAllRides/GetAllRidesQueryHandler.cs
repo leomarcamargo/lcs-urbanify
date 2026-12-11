@@ -15,7 +15,7 @@ public sealed class GetAllRidesQueryHandler(IRideRepository rides)
         GetAllRidesQuery request,
         CancellationToken cancellationToken)
     {
-        var found = await rides.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var found = await rides.GetAllAsync(cancellationToken);
         return [.. found.Select(ride => ride.ToDto())];
     }
 }

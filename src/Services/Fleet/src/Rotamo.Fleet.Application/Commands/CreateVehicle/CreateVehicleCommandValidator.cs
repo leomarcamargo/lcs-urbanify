@@ -8,8 +8,10 @@ public sealed class CreateVehicleCommandValidator : AbstractValidator<CreateVehi
     /// <summary>Declares the rules.</summary>
     public CreateVehicleCommandValidator()
     {
-        // 15 is the length of the database column.
+        // The maximum lengths are those of the database columns.
         RuleFor(command => command.Plate).NotEmpty().MaximumLength(15);
-        RuleFor(command => command.Status).IsInEnum();
+        RuleFor(command => command.Model).NotEmpty().MaximumLength(100);
+        RuleFor(command => command.Category).IsInEnum();
+        RuleFor(command => command.EnergyType).IsInEnum();
     }
 }

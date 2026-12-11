@@ -19,19 +19,14 @@ public sealed class CreateVehicleCommandHandler(IVehicleRepository vehicles)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (await vehicles.PlateExistsAsync(request.Plate, cancellationToken).ConfigureAwait(false))
+        if (await vehicles.PlateExistsAsync(request.Plate, cancellationToken))
         {
             throw new BusinessException($"A vehicle with plate '{request.Plate}' already exists");
         }
 
-        var vehicle = new Vehicle
-        {
-            Id = Guid.CreateVersion7(),
-            Plate = request.Plate,
-            Status = request.Status,
-        };
+        var vehicle = Vehicle.Create(request.Plate, request.Model, request.Category, request.EnergyType);
 
-        await vehicles.AddAsync(vehicle, cancellationToken).ConfigureAwait(false);
+        await vehicles.AddAsync(vehicle, cancellationToken);
         return vehicle.ToDto();
     }
 }

@@ -39,18 +39,23 @@ public sealed class StartRideCommandHandler(
 
         // No waiting: a second start for the same vehicle is refused at once.
         await using var handle = await locks
-            .TryAcquireLockAsync(LockNameFor(vehicleId), cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+            .TryAcquireLockAsync(LockNameFor(vehicleId), cancellationToken: cancellationToken);
 
         if (handle is null)
         {
             throw new BusinessException("Another ride is being started for this vehicle. Try again later");
         }
 
-        var vehicleStatus = await fleet.GetVehicleStatusAsync(vehicleId, cancellationToken).ConfigureAwait(false);
+        var vehicleStatus = await fleet.GetVehicleStatusAsync(vehicleId, cancellationToken);
         if (vehicleStatus != FleetVehicleStatus.Available)
         {
             throw new BusinessException($"Vehicle '{vehicleId}' is not available. Current status: {vehicleStatus}");
+        }
+
+        // Fleet does not follow the rides yet, so Rides checks its own. The lock makes the check and the insert one step.
+        if (await rides.HasActiveRideAsync(vehicleId, cancellationToken))
+        {
+            throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
         }
 
         var ride = new Ride
@@ -60,10 +65,7 @@ public sealed class StartRideCommandHandler(
             StartedAt = timeProvider.GetUtcNow(),
             Status = RideStatus.Started,
         };
-        await rides.AddAsync(ride, cancellationToken).ConfigureAwait(false);
-
-        // The ride is already stored: a caller that gives up now must not leave the vehicle marked as available.
-        await fleet.UpdateVehicleStatusAsync(vehicleId, FleetVehicleStatus.InRide, CancellationToken.None).ConfigureAwait(false);
+        await rides.AddAsync(ride, cancellationToken);
 
         return ride.ToDto();
     }

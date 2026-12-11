@@ -46,26 +46,26 @@ internal static class RideEndpoints
     private static async Task<Ok<IReadOnlyList<RideDto>>> GetAllAsync(
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetAllRidesQuery(), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new GetAllRidesQuery(), cancellationToken));
 
     private static async Task<Ok<IReadOnlyList<RideDto>>> GetByVehicleAsync(
         Guid vehicleId,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetRidesByVehicleQuery(vehicleId), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new GetRidesByVehicleQuery(vehicleId), cancellationToken));
 
     private static async Task<Ok<RideDto>> GetByIdAsync(
         Guid id,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id), cancellationToken));
 
     private static async Task<Created<RideDto>> StartAsync(
         StartRideCommand command,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var ride = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var ride = await mediator.Send(command, cancellationToken);
         return TypedResults.Created($"/rides/{ride.Id}", ride);
     }
 
@@ -73,11 +73,11 @@ internal static class RideEndpoints
         Guid id,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id), cancellationToken));
 
     private static async Task<Ok<RideDto>> CancelAsync(
         Guid id,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id), cancellationToken));
 }

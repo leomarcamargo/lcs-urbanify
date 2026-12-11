@@ -31,7 +31,7 @@ internal sealed partial class MigrationStep(
                 continue;
             }
 
-            await migration.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await migration.MigrateAsync(cancellationToken);
             applied++;
             LogApplied(logger, migration.Service);
         }

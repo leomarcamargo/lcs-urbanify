@@ -17,7 +17,7 @@ public sealed class GetRidesByVehicleQueryHandler(IRideRepository rides)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var found = await rides.GetByVehicleIdAsync(request.VehicleId, cancellationToken).ConfigureAwait(false);
+        var found = await rides.GetByVehicleIdAsync(request.VehicleId, cancellationToken);
         return [.. found.Select(ride => ride.ToDto())];
     }
 }

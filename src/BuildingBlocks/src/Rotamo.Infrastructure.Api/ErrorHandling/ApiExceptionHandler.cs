@@ -43,7 +43,7 @@ internal sealed class ApiExceptionHandler(IProblemDetailsService problemDetails)
         {
             HttpContext = httpContext,
             ProblemDetails = problem,
-        }).ConfigureAwait(false);
+        });
 
         return true;
     }

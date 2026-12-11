@@ -19,6 +19,6 @@ internal sealed class DbContextServiceMigration<TContext>(
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
         await using var context = createContext();
-        await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+        await context.Database.MigrateAsync(cancellationToken);
     }
 }

@@ -16,7 +16,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReturnCreatedAndMarkItInRide()
+    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReturnCreatedAndBeReadable()
     {
         var vehicleId = factory.Fleet.AddVehicle();
 
@@ -26,7 +26,6 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         var id = created.GetProperty("id").GetGuid();
         response.Headers.Location!.ToString().ShouldBe($"/rides/{id}");
-        factory.Fleet.StatusOf(vehicleId).ShouldBe("InRide");
 
         var read = await _client.GetFromJsonAsync<JsonElement>($"/rides/{id}", Cancellation);
         read.GetProperty("status").GetString().ShouldBe("Started");
@@ -36,6 +35,17 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
 
         var ofVehicle = await _client.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.EnumerateArray().Select(ride => ride.GetProperty("id").GetGuid()).ShouldBe([id]);
+    }
+
+    [Fact]
+    public async Task StartRide_WhenTheVehicleHasARideInProgress_ShouldReturnConflict()
+    {
+        var vehicleId = factory.Fleet.AddVehicle();
+        (await StartAsync(vehicleId)).EnsureSuccessStatusCode();
+
+        var response = await StartAsync(vehicleId);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -60,15 +70,17 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
         var ended = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         ended.GetProperty("status").GetString().ShouldBe(status);
         ended.GetProperty("finishedAt").ValueKind.ShouldNotBe(JsonValueKind.Null);
-        factory.Fleet.StatusOf(vehicleId).ShouldBe("Available");
 
         await ShouldBeProblemAsync(await _client.PatchAsync(route, content: null, Cancellation), HttpStatusCode.Conflict);
+
+        // The ride no longer holds the vehicle.
+        (await StartAsync(vehicleId)).StatusCode.ShouldBe(HttpStatusCode.Created);
     }
 
     [Fact]
     public async Task StartRide_WhenTheVehicleIsUnavailable_ShouldReturnConflict()
     {
-        var response = await StartAsync(factory.Fleet.AddVehicle("OutOfService"));
+        var response = await StartAsync(factory.Fleet.AddVehicle("Maintenance"));
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
     }
@@ -83,7 +95,8 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
         var response = await StartAsync(vehicleId);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
-        factory.Fleet.StatusOf(vehicleId).ShouldBe("Available");
+        var ofVehicle = await _client.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        ofVehicle.GetArrayLength().ShouldBe(0);
     }
 
     [Fact]

@@ -9,5 +9,6 @@ internal static class VehicleMappingExtensions
     /// <summary>Maps a vehicle.</summary>
     /// <param name="vehicle">The vehicle.</param>
     /// <returns>The DTO.</returns>
-    public static VehicleDto ToDto(this Vehicle vehicle) => new(vehicle.Id, vehicle.Plate, vehicle.Status);
+    public static VehicleDto ToDto(this Vehicle vehicle) =>
+        new(vehicle.Id, vehicle.Plate, vehicle.Model, vehicle.Category, vehicle.EnergyType, vehicle.Status);
 }

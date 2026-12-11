@@ -19,13 +19,7 @@ Content-Type: application/json
 
 {
   "plate": "ABC-1234",
-  "status": "Available"
-}
-
-### Update the status of a vehicle
-PATCH {{host}}/vehicles/{{vehicleId}}/status
-Content-Type: application/json
-
-{
-  "status": "OutOfService"
+  "model": "Compact",
+  "category": "Economy",
+  "energyType": "Electric"
 }

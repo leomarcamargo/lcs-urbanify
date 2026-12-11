@@ -10,7 +10,7 @@ internal sealed class RabbitMqConnectionHandle(
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        await channel.DisposeAsync().ConfigureAwait(false);
-        await connection.DisposeAsync().ConfigureAwait(false);
+        await channel.DisposeAsync();
+        await connection.DisposeAsync();
     }
 }

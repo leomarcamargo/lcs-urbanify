@@ -18,6 +18,14 @@ public interface IRideRepository
         Guid vehicleId,
         CancellationToken cancellationToken);
 
+    /// <summary>Checks whether a vehicle has a ride in progress.</summary>
+    /// <param name="vehicleId">The vehicle identifier.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns><see langword="true"/> when a ride of the vehicle is in progress.</returns>
+    Task<bool> HasActiveRideAsync(
+        Guid vehicleId,
+        CancellationToken cancellationToken);
+
     /// <summary>Finds a ride by identifier.</summary>
     /// <param name="id">The identifier.</param>
     /// <param name="cancellationToken">Cancels the query.</param>

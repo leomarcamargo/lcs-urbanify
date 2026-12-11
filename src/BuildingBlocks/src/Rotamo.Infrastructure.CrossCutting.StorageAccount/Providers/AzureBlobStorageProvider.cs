@@ -27,10 +27,10 @@ public sealed class AzureBlobStorageProvider(
         ArgumentNullException.ThrowIfNull(content);
 
         var containerClient = serviceClient.GetBlobContainerClient(container);
-        await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await containerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
 
         var options = new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } };
-        await containerClient.GetBlobClient(name).UploadAsync(content, options, cancellationToken).ConfigureAwait(false);
+        await containerClient.GetBlobClient(name).UploadAsync(content, options, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -42,7 +42,7 @@ public sealed class AzureBlobStorageProvider(
         try
         {
             return await serviceClient.GetBlobContainerClient(container).GetBlobClient(name)
-                .OpenReadAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                .OpenReadAsync(cancellationToken: cancellationToken);
         }
         catch (RequestFailedException exception) when (exception.Status == 404)
         {
@@ -57,7 +57,7 @@ public sealed class AzureBlobStorageProvider(
         CancellationToken cancellationToken = default)
     {
         var response = await serviceClient.GetBlobContainerClient(container).GetBlobClient(name)
-            .DeleteIfExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            .DeleteIfExistsAsync(cancellationToken: cancellationToken);
         return response.Value;
     }
 

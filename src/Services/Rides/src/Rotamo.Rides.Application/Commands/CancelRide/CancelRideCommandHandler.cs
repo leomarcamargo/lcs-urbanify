@@ -1,8 +1,6 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
-using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Dtos;
-using Rotamo.Rides.Application.Enums;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
@@ -12,11 +10,9 @@ namespace Rotamo.Rides.Application.Commands.CancelRide;
 
 /// <summary>Handles <see cref="CancelRideCommand"/>.</summary>
 /// <param name="rides">The ride repository.</param>
-/// <param name="fleet">The Fleet service.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class CancelRideCommandHandler(
     IRideRepository rides,
-    IFleetClient fleet,
     TimeProvider timeProvider)
     : IRequestHandler<CancelRideCommand, RideDto>
 {
@@ -27,7 +23,7 @@ public sealed class CancelRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var ride = await rides.FindByIdAsync(request.Id, cancellationToken).ConfigureAwait(false)
+        var ride = await rides.FindByIdAsync(request.Id, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         if (ride.Status != RideStatus.Started)
@@ -37,10 +33,7 @@ public sealed class CancelRideCommandHandler(
 
         ride.Status = RideStatus.Cancelled;
         ride.FinishedAt = timeProvider.GetUtcNow();
-        await rides.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-
-        // The ride is already stored: a caller that gives up now must not leave the vehicle in use.
-        await fleet.UpdateVehicleStatusAsync(ride.VehicleId, FleetVehicleStatus.Available, CancellationToken.None).ConfigureAwait(false);
+        await rides.SaveChangesAsync(cancellationToken);
 
         return ride.ToDto();
     }

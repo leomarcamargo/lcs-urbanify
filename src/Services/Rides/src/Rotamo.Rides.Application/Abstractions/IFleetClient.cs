@@ -14,14 +14,4 @@ public interface IFleetClient
     Task<FleetVehicleStatus> GetVehicleStatusAsync(
         Guid vehicleId,
         CancellationToken cancellationToken);
-
-    /// <summary>Changes the status of a vehicle.</summary>
-    /// <param name="vehicleId">The vehicle identifier.</param>
-    /// <param name="status">The new status.</param>
-    /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>A task that completes when Fleet accepts the change.</returns>
-    Task UpdateVehicleStatusAsync(
-        Guid vehicleId,
-        FleetVehicleStatus status,
-        CancellationToken cancellationToken);
 }

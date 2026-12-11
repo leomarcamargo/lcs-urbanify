@@ -53,7 +53,7 @@ internal sealed partial class DatabaseProvisioningStep(
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         await using var connection = new SqlConnection(connectionString);
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await connection.OpenAsync(cancellationToken);
 
         foreach (var service in ServiceCatalog.Services)
         {
@@ -71,7 +71,7 @@ internal sealed partial class DatabaseProvisioningStep(
             command.Parameters.AddWithValue("@login", loginName);
             command.Parameters.AddWithValue("@password", login.Password);
 
-            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            await command.ExecuteNonQueryAsync(cancellationToken);
             LogProvisioned(logger, database, loginName);
         }
     }

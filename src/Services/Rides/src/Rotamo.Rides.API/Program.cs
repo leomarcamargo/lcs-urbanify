@@ -33,4 +33,4 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapRideEndpoints();
 
-await app.RunAsync().ConfigureAwait(false);
+await app.RunAsync();

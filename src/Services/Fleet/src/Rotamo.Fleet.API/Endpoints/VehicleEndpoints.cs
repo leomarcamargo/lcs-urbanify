@@ -1,8 +1,6 @@
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Rotamo.Fleet.API.Dtos;
 using Rotamo.Fleet.Application.Commands.CreateVehicle;
-using Rotamo.Fleet.Application.Commands.UpdateVehicleStatus;
 using Rotamo.Fleet.Application.Dtos;
 using Rotamo.Fleet.Application.Queries.GetAllVehicles;
 using Rotamo.Fleet.Application.Queries.GetVehicleById;
@@ -28,10 +26,6 @@ internal static class VehicleEndpoints
         vehicles.MapGet("/{id:guid}/status", GetStatusAsync)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        vehicles.MapPatch("/{id:guid}/status", UpdateStatusAsync)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status404NotFound);
-
         vehicles.MapPost("/", CreateAsync)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -42,36 +36,26 @@ internal static class VehicleEndpoints
     private static async Task<Ok<IReadOnlyList<VehicleDto>>> GetAllAsync(
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetAllVehiclesQuery(), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new GetAllVehiclesQuery(), cancellationToken));
 
     private static async Task<Ok<VehicleDto>> GetByIdAsync(
         Guid id,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetVehicleByIdQuery(id), cancellationToken).ConfigureAwait(false));
+        TypedResults.Ok(await mediator.Send(new GetVehicleByIdQuery(id), cancellationToken));
 
     private static async Task<Ok<GetVehicleStatusResult>> GetStatusAsync(
         Guid id,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetVehicleStatusQuery(id), cancellationToken).ConfigureAwait(false));
-
-    private static async Task<Ok> UpdateStatusAsync(
-        Guid id,
-        UpdateVehicleStatusRequest request,
-        IMediator mediator,
-        CancellationToken cancellationToken)
-    {
-        await mediator.Send(new UpdateVehicleStatusCommand(id, request.Status), cancellationToken).ConfigureAwait(false);
-        return TypedResults.Ok();
-    }
+        TypedResults.Ok(await mediator.Send(new GetVehicleStatusQuery(id), cancellationToken));
 
     private static async Task<Created<VehicleDto>> CreateAsync(
         CreateVehicleCommand command,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        var vehicle = await mediator.Send(command, cancellationToken).ConfigureAwait(false);
+        var vehicle = await mediator.Send(command, cancellationToken);
         return TypedResults.Created($"/vehicles/{vehicle.Id}", vehicle);
     }
 }

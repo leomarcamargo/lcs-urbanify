@@ -20,7 +20,7 @@ internal sealed partial class SetupRunner(
             foreach (var step in steps)
             {
                 LogStarting(logger, step.Name);
-                await step.RunAsync(stoppingToken).ConfigureAwait(false);
+                await step.RunAsync(stoppingToken);
             }
 
             LogCompleted(logger);

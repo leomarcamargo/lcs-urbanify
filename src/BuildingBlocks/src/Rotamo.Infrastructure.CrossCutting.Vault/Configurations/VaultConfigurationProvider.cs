@@ -59,7 +59,7 @@ public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposa
 
         foreach (var path in _options.Paths)
         {
-            var secret = await _reader.ReadAsync(_options.MountPoint, path, cancellationToken).ConfigureAwait(false);
+            var secret = await _reader.ReadAsync(_options.MountPoint, path, cancellationToken);
             foreach (var (key, value) in secret)
             {
                 data[key] = value;
@@ -75,11 +75,11 @@ public sealed class VaultConfigurationProvider : ConfigurationProvider, IDisposa
 
         try
         {
-            while (await timer.WaitForNextTickAsync(_stop.Token).ConfigureAwait(false))
+            while (await timer.WaitForNextTickAsync(_stop.Token))
             {
                 try
                 {
-                    var data = await ReadAllAsync(_stop.Token).ConfigureAwait(false);
+                    var data = await ReadAllAsync(_stop.Token);
                     if (!data.OrderBy(pair => pair.Key, StringComparer.Ordinal).SequenceEqual(Data.OrderBy(pair => pair.Key, StringComparer.Ordinal)))
                     {
                         Data = data;

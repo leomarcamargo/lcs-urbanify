@@ -22,7 +22,7 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
         Guid vehicleId,
         CancellationToken cancellationToken)
     {
-        using var response = await httpClient.GetAsync(StatusUri(vehicleId), cancellationToken).ConfigureAwait(false);
+        using var response = await httpClient.GetAsync(StatusUri(vehicleId), cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             throw new EntityNotFoundException("Vehicle", vehicleId);
@@ -30,23 +30,9 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content
-            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonOptions, cancellationToken)
-            .ConfigureAwait(false);
+            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonOptions, cancellationToken);
 
         return body?.Status ?? throw new InvalidOperationException("Fleet returned an empty vehicle status.");
-    }
-
-    /// <inheritdoc />
-    public async Task UpdateVehicleStatusAsync(
-        Guid vehicleId,
-        FleetVehicleStatus status,
-        CancellationToken cancellationToken)
-    {
-        using var response = await httpClient
-            .PatchAsJsonAsync(StatusUri(vehicleId), new FleetVehicleStatusDto(status), _jsonOptions, cancellationToken)
-            .ConfigureAwait(false);
-
-        response.EnsureSuccessStatusCode();
     }
 
     private static Uri StatusUri(Guid vehicleId) => new($"/vehicles/{vehicleId}/status", UriKind.Relative);

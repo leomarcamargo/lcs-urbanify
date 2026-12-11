@@ -11,13 +11,13 @@ internal sealed class VehicleRepository(FleetDbContext context) : IVehicleReposi
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<Vehicle>> GetAllAsync(CancellationToken cancellationToken) =>
-        await context.Vehicles.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        await context.Vehicles.AsNoTracking().ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async Task<Vehicle?> FindByIdAsync(
+    public Task<Vehicle?> FindByIdAsync(
         Guid id,
         CancellationToken cancellationToken) =>
-        await context.Vehicles.FindAsync([id], cancellationToken).ConfigureAwait(false);
+        context.Vehicles.AsNoTracking().FirstOrDefaultAsync(vehicle => vehicle.Id == id, cancellationToken);
 
     /// <inheritdoc />
     public Task<bool> PlateExistsAsync(
@@ -31,9 +31,6 @@ internal sealed class VehicleRepository(FleetDbContext context) : IVehicleReposi
         CancellationToken cancellationToken)
     {
         context.Vehicles.Add(vehicle);
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await context.SaveChangesAsync(cancellationToken);
     }
-
-    /// <inheritdoc />
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 }

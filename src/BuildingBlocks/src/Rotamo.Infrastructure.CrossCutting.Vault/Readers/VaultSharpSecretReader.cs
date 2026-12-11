@@ -28,7 +28,7 @@ public sealed class VaultSharpSecretReader : IVaultSecretReader
         CancellationToken cancellationToken)
     {
         var secret = await _client.V1.Secrets.KeyValue.V2
-            .ReadSecretAsync(path, mountPoint: mountPoint).WaitAsync(cancellationToken).ConfigureAwait(false);
+            .ReadSecretAsync(path, mountPoint: mountPoint).WaitAsync(cancellationToken);
 
         return secret.Data.Data.ToDictionary(
             pair => pair.Key,

@@ -15,7 +15,7 @@ public sealed class GetAllVehiclesQueryHandler(IVehicleRepository vehicles)
         GetAllVehiclesQuery request,
         CancellationToken cancellationToken)
     {
-        var all = await vehicles.GetAllAsync(cancellationToken).ConfigureAwait(false);
+        var all = await vehicles.GetAllAsync(cancellationToken);
         return [.. all.Select(vehicle => vehicle.ToDto())];
     }
 }

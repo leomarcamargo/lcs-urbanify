@@ -16,6 +16,11 @@ internal sealed class VehicleConfiguration : EntityConfiguration<Vehicle>
         builder.Property(vehicle => vehicle.Id).ValueGeneratedNever();
         builder.Property(vehicle => vehicle.Plate).IsRequired().HasMaxLength(15);
         builder.HasIndex(vehicle => vehicle.Plate).IsUnique();
-        builder.Property(vehicle => vehicle.Status).IsRequired();
+        builder.Property(vehicle => vehicle.Model).IsRequired().HasMaxLength(100);
+        builder.Property(vehicle => vehicle.Category).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(vehicle => vehicle.EnergyType).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(vehicle => vehicle.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(vehicle => vehicle.RideId);
+        builder.Property(vehicle => vehicle.ReservedUntil);
     }
 }

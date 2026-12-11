@@ -33,9 +33,4 @@ public interface IVehicleRepository
     Task AddAsync(
         Vehicle vehicle,
         CancellationToken cancellationToken);
-
-    /// <summary>Saves the changes made to loaded vehicles.</summary>
-    /// <param name="cancellationToken">Cancels the save.</param>
-    /// <returns>A task that completes when the changes are stored.</returns>
-    Task SaveChangesAsync(CancellationToken cancellationToken);
 }

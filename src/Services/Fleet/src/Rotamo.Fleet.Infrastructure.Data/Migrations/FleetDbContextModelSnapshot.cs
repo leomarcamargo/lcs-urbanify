@@ -16,7 +16,7 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210021215_Initial";
+    public override string LastMigrationId => "20261211112658_AddVehicleStateMachine";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -33,16 +33,39 @@ partial class FleetDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uniqueidentifier");
 
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("datetimeoffset");
+
+                b.Property<string>("EnergyType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("Plate")
                     .IsRequired()
                     .HasMaxLength(15)
                     .HasColumnType("nvarchar(15)");
 
-                b.Property<int>("Status")
-                    .HasColumnType("int");
+                b.Property<DateTimeOffset?>("ReservedUntil")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<Guid?>("RideId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("datetimeoffset");

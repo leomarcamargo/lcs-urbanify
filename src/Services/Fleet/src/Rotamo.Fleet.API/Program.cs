@@ -24,4 +24,4 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapVehicleEndpoints();
 
-await app.RunAsync().ConfigureAwait(false);
+await app.RunAsync();

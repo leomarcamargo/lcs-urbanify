@@ -21,8 +21,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
 
         var context = new ValidationContext<TMessage>(message);
         var results = await Task
-            .WhenAll(validators.Select(validator => validator.ValidateAsync(context, cancellationToken)))
-            .ConfigureAwait(false);
+            .WhenAll(validators.Select(validator => validator.ValidateAsync(context, cancellationToken)));
         var failures = results.SelectMany(result => result.Errors).ToList();
 
         if (failures.Count > 0)
@@ -30,6 +29,6 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
             throw new ValidationException(failures);
         }
 
-        return await next(message, cancellationToken).ConfigureAwait(false);
+        return await next(message, cancellationToken);
     }
 }

@@ -15,7 +15,7 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     [Fact]
     public async Task CreateVehicle_WhenTheRequestIsValid_ShouldReturnCreatedAndBeReadable()
     {
-        var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = "Available" }, Cancellation);
+        var response = await CreateAsync(NewPlate());
 
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
@@ -24,7 +24,13 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
 
         var read = await _client.GetFromJsonAsync<JsonElement>($"/vehicles/{id}", Cancellation);
         read.GetProperty("plate").GetString().ShouldBe(created.GetProperty("plate").GetString());
+        read.GetProperty("model").GetString().ShouldBe("Compact");
+        read.GetProperty("category").GetString().ShouldBe("Economy");
+        read.GetProperty("energyType").GetString().ShouldBe("Electric");
         read.GetProperty("status").GetString().ShouldBe("Available");
+
+        var status = await _client.GetFromJsonAsync<JsonElement>($"/vehicles/{id}/status", Cancellation);
+        status.GetProperty("status").GetString().ShouldBe("Available");
 
         var list = await _client.GetFromJsonAsync<JsonElement>("/vehicles", Cancellation);
         list.EnumerateArray().ShouldContain(vehicle => vehicle.GetProperty("id").GetGuid() == id);
@@ -33,10 +39,10 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     [Fact]
     public async Task CreateVehicle_WhenThePlateIsRegistered_ShouldReturnConflict()
     {
-        var request = new { plate = NewPlate(), status = "Available" };
-        (await _client.PostAsJsonAsync("/vehicles", request, Cancellation)).EnsureSuccessStatusCode();
+        var plate = NewPlate();
+        (await CreateAsync(plate)).EnsureSuccessStatusCode();
 
-        var response = await _client.PostAsJsonAsync("/vehicles", request, Cancellation);
+        var response = await CreateAsync(plate);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
     }
@@ -47,38 +53,41 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
     [InlineData("ABCDEFGHIJKLMNOP")]
     public async Task CreateVehicle_WhenThePlateIsInvalid_ShouldReturnBadRequest(string? plate)
     {
-        var response = await _client.PostAsJsonAsync("/vehicles", new { plate, status = "Available" }, Cancellation);
+        var response = await CreateAsync(plate);
 
         await ShouldBeInvalidAsync(response, "plate");
     }
 
-    [Fact]
-    public async Task CreateVehicle_WhenTheStatusIsUnknown_ShouldReturnBadRequest()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task CreateVehicle_WhenTheModelIsMissing_ShouldReturnBadRequest(string? model)
     {
-        var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = 99 }, Cancellation);
+        var response = await _client.PostAsJsonAsync(
+            "/vehicles",
+            new { plate = NewPlate(), model, category = "Economy", energyType = "Electric" },
+            Cancellation);
 
-        await ShouldBeInvalidAsync(response, "status");
+        await ShouldBeInvalidAsync(response, "model");
     }
 
     [Fact]
-    public async Task UpdateVehicleStatus_WhenTheStatusIsUnknown_ShouldReturnBadRequest()
+    public async Task CreateVehicle_WhenTheCategoryAndEnergyTypeAreUnknown_ShouldReturnBadRequest()
     {
-        var response = await _client.PatchAsJsonAsync($"/vehicles/{Guid.NewGuid()}/status", new { status = 99 }, Cancellation);
+        var response = await _client.PostAsJsonAsync(
+            "/vehicles",
+            new { plate = NewPlate(), model = "Compact", category = 99, energyType = 99 },
+            Cancellation);
 
-        await ShouldBeInvalidAsync(response, "status");
+        await ShouldBeInvalidAsync(response, "category", "energyType");
     }
 
     [Fact]
-    public async Task UpdateVehicleStatus_WhenTheVehicleExists_ShouldChangeIt()
+    public async Task CreateVehicle_WhenTheCategoryAndEnergyTypeAreLeftOut_ShouldReturnBadRequest()
     {
-        var created = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), status = "Available" }, Cancellation);
-        var id = (await created.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("id").GetGuid();
+        var response = await _client.PostAsJsonAsync("/vehicles", new { plate = NewPlate(), model = "Compact" }, Cancellation);
 
-        var response = await _client.PatchAsJsonAsync($"/vehicles/{id}/status", new { status = "OutOfService" }, Cancellation);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var status = await _client.GetFromJsonAsync<JsonElement>($"/vehicles/{id}/status", Cancellation);
-        status.GetProperty("status").GetString().ShouldBe("OutOfService");
+        await ShouldBeInvalidAsync(response, "category", "energyType");
     }
 
     [Fact]
@@ -97,22 +106,23 @@ public sealed class VehicleEndpointTests(FleetApiFactory factory) : IClassFixtur
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }
 
-    [Fact]
-    public async Task UpdateVehicleStatus_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
-    {
-        var response = await _client.PatchAsJsonAsync($"/vehicles/{Guid.NewGuid()}/status", new { status = "Available" }, Cancellation);
-
-        await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
-    }
-
     private static string NewPlate() => Guid.NewGuid().ToString("N")[..10];
+
+    private Task<HttpResponseMessage> CreateAsync(string? plate) =>
+        _client.PostAsJsonAsync(
+            "/vehicles",
+            new { plate, model = "Compact", category = "Economy", energyType = "Electric" },
+            Cancellation);
 
     private static async Task ShouldBeInvalidAsync(
         HttpResponseMessage response,
-        string field)
+        params string[] fields)
     {
         var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
-        problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
+        foreach (var field in fields)
+        {
+            problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
+        }
     }
 
     private static async Task<JsonElement> ShouldBeProblemAsync(

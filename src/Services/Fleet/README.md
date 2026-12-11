@@ -10,7 +10,25 @@ Owns the vehicles and their status. Formerly the Vehicles API.
 | `Rotamo.Fleet.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators |
 | `Rotamo.Fleet.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Fleet.API` | HTTP endpoints, on port 5102 |
-| `Rotamo.Fleet.Tests` | Endpoint tests against a SQL Server container |
+| `Rotamo.Fleet.Tests` | Unit tests of the vehicle and endpoint tests against a SQL Server container |
+
+## Vehicle states
+
+A vehicle is created `Available`. Its status changes only through the methods of `Vehicle`; any other combination is
+refused with a `BusinessException` (409).
+
+| Method | From | To |
+|---|---|---|
+| `Reserve` | `Available` | `Reserved` |
+| `ConfirmRide` | `Reserved` | `InRide` |
+| `Release` | `Reserved`, `InRide` | `Available` |
+| `PutInMaintenance` | `Available`, `Unavailable` | `Maintenance` |
+| `MarkUnavailable` | `Available` | `Unavailable` |
+| `Activate` | `Maintenance`, `Unavailable` | `Available` |
+
+No endpoint calls these methods yet: reservations and the operator actions come in
+[#15](https://github.com/leomarcamargo/rotamo/issues/15), and Rides starts using them in
+[#18](https://github.com/leomarcamargo/rotamo/issues/18).
 
 ## Endpoints
 
@@ -19,8 +37,9 @@ Owns the vehicles and their status. Formerly the Vehicles API.
 | `GET` | `/vehicles` | |
 | `GET` | `/vehicles/{id}` | 404 |
 | `GET` | `/vehicles/{id}/status` | 404 |
-| `POST` | `/vehicles` | 400 (plate empty or over 15 characters, unknown status), 409 (plate already registered) |
-| `PATCH` | `/vehicles/{id}/status` | 400 (unknown status), 404 |
+| `POST` | `/vehicles` | 400 (plate empty or over 15 characters, model empty or over 100 characters, category or energy type missing or unknown), 409 (plate already registered) |
+
+The category is `Economy`, `Comfort` or `Premium`; the energy type is `Electric` or `Combustion`.
 
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 

@@ -184,7 +184,7 @@ if (profile.Runs("rides"))
         .PublishToCompose(ComposeHealthchecks.Http("${RIDES_PORT}", "/health"), ["5103:${RIDES_PORT}"]);
 }
 
-await builder.Build().RunAsync().ConfigureAwait(false);
+await builder.Build().RunAsync();
 return;
 
 // The "<service>-db" connection string of one service: its own database, reached with its own login.

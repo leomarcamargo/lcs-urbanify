@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
 
 namespace Rotamo.Rides.Tests.Fakes;
 
@@ -17,26 +16,16 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         return id;
     }
 
-    public string StatusOf(Guid vehicleId) => _statuses[vehicleId];
-
-    protected override async Task<HttpResponseMessage> SendAsync(
+    protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        // The only route Rides calls: /vehicles/{id}/status.
+        // The only route Rides calls: GET /vehicles/{id}/status.
         var vehicleId = Guid.Parse(request.RequestUri!.Segments[2].TrimEnd('/'));
-        if (!_statuses.TryGetValue(vehicleId, out var status))
-        {
-            return new HttpResponseMessage(HttpStatusCode.NotFound);
-        }
+        var response = _statuses.TryGetValue(vehicleId, out var status)
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { status }) }
+            : new HttpResponseMessage(HttpStatusCode.NotFound);
 
-        if (request.Method == HttpMethod.Patch)
-        {
-            var body = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            _statuses[vehicleId] = body.GetProperty("status").GetString()!;
-            return new HttpResponseMessage(HttpStatusCode.OK);
-        }
-
-        return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { status }) };
+        return Task.FromResult(response);
     }
 }

@@ -82,8 +82,8 @@ internal static class SetupServiceCollectionExtensions
         CancellationToken cancellationToken)
     {
         var factory = new ConnectionFactory { Uri = new Uri(connectionString) };
-        var connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
-        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var connection = await factory.CreateConnectionAsync(cancellationToken);
+        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
         return new BrokerSession(new RabbitMqBrokerAdmin(channel), new RabbitMqConnectionHandle(channel, connection));
     }

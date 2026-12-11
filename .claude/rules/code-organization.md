@@ -31,6 +31,7 @@ public Task<Ride?> FindByIdAsync(
 ```
 
 - In a multi-line condition, `&&` and `||` end the line; no line starts with them.
+- No `ConfigureAwait(false)`: the code runs in ASP.NET Core and generic hosts, which have no `SynchronizationContext`.
 - Comments, including XML documentation, are in English.
 - XML documentation is optional, but when present it covers every parameter and type parameter.
 

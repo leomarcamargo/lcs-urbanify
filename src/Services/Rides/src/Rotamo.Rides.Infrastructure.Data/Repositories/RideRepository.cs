@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
+using Rotamo.Rides.Domain.Enums;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
 
 namespace Rotamo.Rides.Infrastructure.Data.Repositories;
@@ -14,8 +15,7 @@ internal sealed class RideRepository(RidesDbContext context) : IRideRepository
         await context.Rides
             .AsNoTracking()
             .OrderByDescending(ride => ride.StartedAt)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(
@@ -25,14 +25,21 @@ internal sealed class RideRepository(RidesDbContext context) : IRideRepository
             .AsNoTracking()
             .Where(ride => ride.VehicleId == vehicleId)
             .OrderByDescending(ride => ride.StartedAt)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToListAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> HasActiveRideAsync(
+        Guid vehicleId,
+        CancellationToken cancellationToken) =>
+        context.Rides.AnyAsync(
+            ride => ride.VehicleId == vehicleId && ride.Status == RideStatus.Started,
+            cancellationToken);
 
     /// <inheritdoc />
     public async Task<Ride?> FindByIdAsync(
         Guid id,
         CancellationToken cancellationToken) =>
-        await context.Rides.FindAsync([id], cancellationToken).ConfigureAwait(false);
+        await context.Rides.FindAsync([id], cancellationToken);
 
     /// <inheritdoc />
     public async Task AddAsync(
@@ -40,7 +47,7 @@ internal sealed class RideRepository(RidesDbContext context) : IRideRepository
         CancellationToken cancellationToken)
     {
         context.Rides.Add(ride);
-        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />

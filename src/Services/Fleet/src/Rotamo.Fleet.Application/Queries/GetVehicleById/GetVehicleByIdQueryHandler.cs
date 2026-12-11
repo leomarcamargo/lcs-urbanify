@@ -19,7 +19,7 @@ public sealed class GetVehicleByIdQueryHandler(IVehicleRepository vehicles)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var vehicle = await vehicles.FindByIdAsync(request.Id, cancellationToken).ConfigureAwait(false)
+        var vehicle = await vehicles.FindByIdAsync(request.Id, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Vehicle), request.Id);
 
         return vehicle.ToDto();
