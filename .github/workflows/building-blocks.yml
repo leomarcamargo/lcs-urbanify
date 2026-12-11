@@ -1,0 +1,33 @@
+# Build and tests of the shared libraries.
+# Called by pr-validation.yml.
+name: building-blocks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: ./.github/actions/setup-dotnet
+        with:
+          cache-name: building-blocks
+
+      - name: Build
+        run: dotnet build src/BuildingBlocks/Rotamo.BuildingBlocks.slnx --configuration Release
+
+      - name: Test
+        run: dotnet test --solution src/BuildingBlocks/Rotamo.BuildingBlocks.slnx --no-build --configuration Release
