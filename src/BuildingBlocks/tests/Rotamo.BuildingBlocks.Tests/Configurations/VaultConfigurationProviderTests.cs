@@ -11,7 +11,7 @@ namespace Rotamo.BuildingBlocks.Tests.Configurations;
 public sealed class VaultConfigurationProviderTests
 {
     [Fact]
-    public void Load_reads_every_configured_path_and_keeps_keys_as_configuration_keys()
+    public void Load_ShouldReadEveryConfiguredPathKeepingTheKeys()
     {
         var reader = new FakeReader();
         reader.Set("rotamo/rides", ("ConnectionStrings:Rides", "Server=x"), ("Jwt:Key", "k1"));
@@ -27,7 +27,7 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
-    public void Load_fails_when_the_vault_cannot_be_read()
+    public void Load_WhenTheVaultCannotBeRead_ShouldFail()
     {
         var reader = new FakeReader { Failure = new InvalidOperationException("down") };
 
@@ -37,7 +37,7 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
-    public async Task Reload_picks_up_a_changed_secret_and_signals_the_change()
+    public async Task Load_WhenASecretChangesLater_ShouldReloadItAndSignalTheChange()
     {
         var reader = new FakeReader();
         reader.Set("rotamo/rides", ("Jwt:Key", "old"));
@@ -54,7 +54,7 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
-    public async Task Failed_reload_keeps_the_previous_values_and_reports_the_error()
+    public async Task Load_WhenALaterReloadFails_ShouldKeepThePreviousValuesAndReportTheError()
     {
         var reader = new FakeReader();
         reader.Set("rotamo/rides", ("Jwt:Key", "kept"));
@@ -72,7 +72,7 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
-    public void AddVault_adds_nothing_when_disabled()
+    public void AddVault_WhenDisabled_ShouldAddNothing()
     {
         var builder = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Vault:Enabled"] = "false", ["Local:Key"] = "from-user-secrets" });
@@ -85,7 +85,7 @@ public sealed class VaultConfigurationProviderTests
     }
 
     [Fact]
-    public void AddVault_rejects_an_enabled_vault_without_credentials()
+    public void AddVault_WhenEnabledWithoutCredentials_ShouldThrow()
     {
         var builder = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Vault:Enabled"] = "true" });

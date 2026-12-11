@@ -47,6 +47,7 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 - Declarations with two or more parameters have one parameter per line.
 - In a multi-line condition, `&&` and `||` end the line.
 - Code comments are in English.
+- Test methods are named `Method_WhenScenario_ShouldResult`; leave `WhenScenario` out when there is none.
 - `TimeProvider` instead of `DateTime.UtcNow`; `Guid.CreateVersion7()`; no public setters on entities.
 - Migrations come only from `dotnet ef migrations add` and are never edited.
 - Create projects, solutions, references and packages with the `dotnet` CLI; never create folders with `mkdir`.

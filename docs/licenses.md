@@ -56,7 +56,7 @@ when they are out of date. To update them, after a restore and `dotnet tool rest
 | BSD-3-Clause | 5 |
 | LicenseRef-Microsoft-Identity-Native | 1 |
 | LicenseRef-Microsoft-SqlClient-SNI | 1 |
-| MIT | 167 |
+| MIT | 168 |
 
 | Package | License |
 |---|---|
@@ -70,6 +70,7 @@ when they are out of date. To update them, after a restore and `dotnet tool rest
 | Aspire.Hosting.RabbitMQ | MIT |
 | Aspire.Hosting.Redis | MIT |
 | Aspire.Hosting.SqlServer | MIT |
+| Aspire.Hosting.Testing | MIT |
 | Aspire.Microsoft.EntityFrameworkCore.SqlServer | MIT |
 | Aspire.StackExchange.Redis | MIT |
 | AspNetCore.HealthChecks.Azure.Storage.Blobs | Apache-2.0 |

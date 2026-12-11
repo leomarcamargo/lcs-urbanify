@@ -16,7 +16,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Starting_a_ride_returns_201_and_marks_the_vehicle_in_ride()
+    public async Task StartRide_WhenTheVehicleIsAvailable_ShouldReturnCreatedAndMarkItInRide()
     {
         var vehicleId = factory.Fleet.AddVehicle();
 
@@ -38,10 +38,15 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
         ofVehicle.EnumerateArray().Select(ride => ride.GetProperty("id").GetGuid()).ShouldBe([id]);
     }
 
-    [Theory]
-    [InlineData("finish", "Finished")]
-    [InlineData("cancel", "Cancelled")]
-    public async Task Ending_a_ride_frees_the_vehicle_and_cannot_be_repeated(
+    [Fact]
+    public Task FinishRide_WhenTheRideIsStarted_ShouldFreeTheVehicleAndRejectARepeat() =>
+        AssertEndsRideOnceAsync("finish", "Finished");
+
+    [Fact]
+    public Task CancelRide_WhenTheRideIsStarted_ShouldFreeTheVehicleAndRejectARepeat() =>
+        AssertEndsRideOnceAsync("cancel", "Cancelled");
+
+    private async Task AssertEndsRideOnceAsync(
         string action,
         string status)
     {
@@ -61,7 +66,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     }
 
     [Fact]
-    public async Task Starting_a_ride_on_an_unavailable_vehicle_returns_409()
+    public async Task StartRide_WhenTheVehicleIsUnavailable_ShouldReturnConflict()
     {
         var response = await StartAsync(factory.Fleet.AddVehicle("OutOfService"));
 
@@ -69,7 +74,7 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     }
 
     [Fact]
-    public async Task Starting_a_ride_while_the_vehicle_is_locked_returns_409()
+    public async Task StartRide_WhenTheVehicleIsLocked_ShouldReturnConflict()
     {
         var vehicleId = factory.Fleet.AddVehicle();
         var locks = factory.Services.GetRequiredService<IDistributedLockProvider>();
@@ -82,13 +87,13 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     }
 
     [Fact]
-    public async Task Starting_a_ride_on_a_missing_vehicle_returns_404()
+    public async Task StartRide_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
     {
         await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
     }
 
     [Fact]
-    public async Task Starting_a_ride_without_a_vehicle_returns_400_with_the_field()
+    public async Task StartRide_WhenNoVehicleIsGiven_ShouldReturnBadRequestWithTheField()
     {
         var response = await _client.PostAsJsonAsync("/rides", new { }, Cancellation);
 
@@ -98,17 +103,20 @@ public sealed class RideEndpointTests(RidesApiFactory factory) : IClassFixture<R
     }
 
     [Fact]
-    public async Task Reading_a_missing_ride_returns_404()
+    public async Task GetRideById_WhenTheRideDoesNotExist_ShouldReturnNotFound()
     {
         var response = await _client.GetAsync($"/rides/{Guid.NewGuid()}", Cancellation);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }
 
-    [Theory]
-    [InlineData("finish")]
-    [InlineData("cancel")]
-    public async Task Ending_a_missing_ride_returns_404(string action)
+    [Fact]
+    public Task FinishRide_WhenTheRideDoesNotExist_ShouldReturnNotFound() => AssertMissingRideAsync("finish");
+
+    [Fact]
+    public Task CancelRide_WhenTheRideDoesNotExist_ShouldReturnNotFound() => AssertMissingRideAsync("cancel");
+
+    private async Task AssertMissingRideAsync(string action)
     {
         var response = await _client.PatchAsync($"/rides/{Guid.NewGuid()}/{action}", content: null, Cancellation);
 

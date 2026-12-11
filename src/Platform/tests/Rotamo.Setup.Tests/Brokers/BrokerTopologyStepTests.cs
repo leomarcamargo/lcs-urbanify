@@ -9,7 +9,7 @@ namespace Rotamo.Setup.Tests.Brokers;
 public sealed class BrokerTopologyStepTests
 {
     [Fact]
-    public async Task Does_not_contact_the_broker_when_the_catalog_is_empty()
+    public async Task RunAsync_WhenTheCatalogIsEmpty_ShouldNotContactTheBroker()
     {
         var opened = false;
         var step = new BrokerTopologyStep(
@@ -27,7 +27,7 @@ public sealed class BrokerTopologyStepTests
     }
 
     [Fact]
-    public async Task Declares_exchanges_then_queues_then_bindings()
+    public async Task RunAsync_ShouldDeclareExchangesThenQueuesThenBindings()
     {
         var admin = new RecordingAdmin();
         var catalog = new TopologyCatalog(

@@ -11,7 +11,7 @@ namespace Rotamo.Setup.Tests.Migrations;
 public sealed class MigrationStepTests
 {
     [Fact]
-    public async Task Applies_only_the_migrations_of_active_services()
+    public async Task RunAsync_ShouldApplyOnlyTheMigrationsOfActiveServices()
     {
         var fleet = new FakeMigration("fleet");
         var billing = new FakeMigration("billing");
@@ -24,7 +24,7 @@ public sealed class MigrationStepTests
     }
 
     [Fact]
-    public async Task Completes_when_no_migration_is_registered()
+    public async Task RunAsync_WhenNoMigrationIsRegistered_ShouldComplete()
     {
         var step = Create([], "fleet");
 

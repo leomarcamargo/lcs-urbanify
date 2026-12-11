@@ -9,7 +9,7 @@ namespace Rotamo.Setup.Tests.Runners;
 public sealed class SetupRunnerTests
 {
     [Fact]
-    public async Task Runs_the_steps_in_order_and_stops_the_host()
+    public async Task ExecuteAsync_ShouldRunTheStepsInOrderAndStopTheHost()
     {
         var calls = new List<string>();
         var lifetime = new FakeLifetime();
@@ -23,7 +23,7 @@ public sealed class SetupRunnerTests
     }
 
     [Fact]
-    public async Task Stops_with_a_failure_exit_code_when_a_step_throws()
+    public async Task ExecuteAsync_WhenAStepThrows_ShouldStopWithAFailureExitCode()
     {
         var previous = Environment.ExitCode;
         try

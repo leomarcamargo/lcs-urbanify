@@ -72,6 +72,7 @@ These rules apply to every C# project, except `Rotamo.AppHost` and `Rotamo.Servi
 - **Declarations with two or more parameters have one parameter per line.** Calls and lambdas are not affected.
 - In a multi-line condition, **`&&` and `||` end the line**.
 - **Comments are in English**, including XML documentation.
+- **Test methods are named `Method_WhenScenario_ShouldResult`**, each part in PascalCase, as in `StartRide_WhenTheVehicleIsLocked_ShouldReturnConflict`. `Method` is the member under test, or the use case in endpoint tests; `WhenScenario` is left out when there is none.
 - **Migrations come only from `dotnet ef migrations add`** and are never edited. To change one, change the model and generate it again.
 - **Projects, solutions, references and packages are created with the `dotnet` CLI**, not written by hand, and folders are not created with `mkdir`.
 - **Agree on structural changes first**: a new folder, project or package, or moving a type between layers.

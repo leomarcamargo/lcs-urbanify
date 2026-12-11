@@ -21,6 +21,7 @@ For each file check:
 6. Comments and XML documentation are in English; XML documentation that exists is complete.
 7. No project references or `using` directives that cross from one service to another.
 8. In persistence code: unused queries or `Include`, repeated loads, and any hand edit in `Migrations/`.
+9. Test methods are named `Method_WhenScenario_ShouldResult` (`WhenScenario` only when there is one).
 
 Do not report migrations or other generated files for style. Do not advise reorganizing `Rotamo.AppHost` or
 `Rotamo.ServiceDefaults`, and remember that `Rotamo.Infrastructure.Core` is organized by subject.
