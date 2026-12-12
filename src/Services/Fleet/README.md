@@ -10,7 +10,8 @@ Owns the vehicles, their status and their reservations. Formerly the Vehicles AP
 | `Rotamo.Fleet.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators |
 | `Rotamo.Fleet.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Fleet.API` | HTTP endpoints, on port 5102, and the job that releases expired reservations |
-| `Rotamo.Fleet.Tests` | Unit tests of the vehicle and the reservation, and endpoint tests against a SQL Server container |
+| `Rotamo.Fleet.UnitTests` | Unit tests of the vehicle and the reservation; no Docker needed |
+| `Rotamo.Fleet.IntegrationTests` | Endpoint tests against a SQL Server container |
 
 ## Vehicle states
 

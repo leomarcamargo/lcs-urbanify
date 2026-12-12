@@ -29,7 +29,9 @@ Details: `docs/runbook/local-dev.md` and `CONTRIBUTING.md`.
 - `src/Platform/`: AppHost, ServiceDefaults and the one-shot Setup (databases, logins, migrations, broker topology).
 - `src/BuildingBlocks/`: shared technical libraries, with no business rules.
 - `src/Services/<Service>/`: its own `.slnx`, the projects (Domain, Application, Infrastructure.Data, API) and README.
-- `tests/`: every test project, in `BuildingBlocks/`, `Platform/` and `Services/<Service>/`. `src/` holds no tests.
+- `tests/`: every test project, in `BuildingBlocks/`, `Platform/` and `Services/<Service>/`. `src/` holds no tests. A
+  service has `<Service>.UnitTests` (no Docker) and `<Service>.IntegrationTests` (Testcontainers); fakes used by both go
+  in `<Service>.TestSupport`.
 - `infra/` (Keycloak and OpenBao images), `deploy/compose/` (generated), `docs/` (ADRs go in `docs/adr/`).
 
 ## Architecture rules

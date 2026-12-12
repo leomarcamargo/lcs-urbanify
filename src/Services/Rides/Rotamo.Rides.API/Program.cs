@@ -6,12 +6,16 @@ using Rotamo.Rides.Application.Extensions;
 using Rotamo.Rides.Application.Options;
 using Rotamo.Rides.Infrastructure.Data.Extensions;
 using Rotamo.ServiceDefaults;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddRidesData();
-builder.AddRedisClient("redis");
+
+// Commands fail at once while Redis is down, instead of waiting in the backlog until the lock times out. A start then
+// sees the failure of the lock store and goes on with the database guarantee alone.
+builder.AddRedisClient("redis", configureOptions: options => options.BacklogPolicy = BacklogPolicy.FailFast);
 builder.Services.AddRedisDistributedLock();
 builder.Services.AddRidesApplication();
 builder.Services.AddOptions<RideLockOptions>()

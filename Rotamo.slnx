@@ -18,18 +18,24 @@
     <Project Path="src/Platform/Rotamo.Setup/Rotamo.Setup.csproj" />
     <Project Path="tests/Platform/Rotamo.Setup.Tests/Rotamo.Setup.Tests.csproj" />
   </Folder>
+  <Folder Name="/Services/" />
   <Folder Name="/Services/Fleet/">
     <Project Path="src/Services/Fleet/Rotamo.Fleet.API/Rotamo.Fleet.API.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Application/Rotamo.Fleet.Application.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Domain/Rotamo.Fleet.Domain.csproj" />
     <Project Path="src/Services/Fleet/Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
-    <Project Path="tests/Services/Fleet/Rotamo.Fleet.Tests/Rotamo.Fleet.Tests.csproj" />
+    <Project Path="tests/Services/Fleet/Rotamo.Fleet.UnitTests/Rotamo.Fleet.UnitTests.csproj" />
+    <Project Path="tests/Services/Fleet/Rotamo.Fleet.IntegrationTests/Rotamo.Fleet.IntegrationTests.csproj" />
   </Folder>
   <Folder Name="/Services/Rides/">
     <Project Path="src/Services/Rides/Rotamo.Rides.API/Rotamo.Rides.API.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Application/Rotamo.Rides.Application.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Domain/Rotamo.Rides.Domain.csproj" />
     <Project Path="src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
-    <Project Path="tests/Services/Rides/Rotamo.Rides.Tests/Rotamo.Rides.Tests.csproj" />
+    <Project Path="tests/Services/Rides/Rotamo.Rides.UnitTests/Rotamo.Rides.UnitTests.csproj" />
+    <Project Path="tests/Services/Rides/Rotamo.Rides.IntegrationTests/Rotamo.Rides.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Services/Rides/Rotamo.Rides.TestSupport/Rotamo.Rides.TestSupport.csproj" />
   </Folder>
 </Solution>
