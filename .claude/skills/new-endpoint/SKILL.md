@@ -25,11 +25,13 @@ Replace `Rides` and `Ride` with the service and the subject. Read `.claude/rules
 Everything lives in `Rotamo.<Service>.Application/Commands/<UseCase>/` or `Queries/<UseCase>/`, one type per file:
 
 1. `<UseCase>Command.cs` or `<UseCase>Query.cs`: a `sealed record` that implements `IRequest<TResponse>`, with every
-   input as a parameter, one per line, including the owner (`RiderId`). Document each parameter.
-2. `<UseCase>CommandValidator.cs` (`<UseCase>QueryValidator.cs` for a query): an `AbstractValidator<T>` with one `RuleFor` per input (`NotEmpty()` for ids,
-   limits for numbers and strings). `ValidationBehavior` runs it before the handler; do not validate again inside.
-3. `<UseCase>CommandHandler.cs` (`<UseCase>QueryHandler.cs` for a query): `IRequestHandler<TRequest, TResponse>` with a primary constructor that takes the
-   repository, `TimeProvider`, the client interfaces and the services it needs, each named after its type.
+   input as a parameter, one per line, including the owner (`RiderId` in Rides) when the resource has one. Fleet vehicles
+   have no owner. Document each parameter.
+2. `<UseCase>CommandValidator.cs` (`<UseCase>QueryValidator.cs` for a query): an `AbstractValidator<T>` with one
+   `RuleFor` per input (`NotEmpty()` for ids, limits for numbers and strings). `ValidationBehavior` runs it before the handler; do not validate again inside.
+3. `<UseCase>CommandHandler.cs` (`<UseCase>QueryHandler.cs` for a query): `IRequestHandler<TRequest, TResponse>` with
+   a primary constructor that takes the repository, `TimeProvider`, the client interfaces and the services it needs,
+   each named after its type.
    - Load with the repository, owner included, and throw `EntityNotFoundException(nameof(Entity), id)` when missing.
    - Call the entity method; the entity refuses invalid transitions with `BusinessException`.
    - Save, then do side effects that must not undo the saved state (`IVehicleReleaseService.TryReleaseAsync`).
@@ -56,8 +58,9 @@ In `Rotamo.<Service>.API`:
        .ProducesProblem(StatusCodes.Status409Conflict);
    ```
 
-3. Add the handler method: `TypedResults`, `IMediator`, `CancellationToken`, the owner from `X-Rider-Id`
-   (`ParseRiderId`), and nothing else. Creation returns `Created<T>` with the `Location` of the new resource.
+3. Add the handler method: `TypedResults`, `IMediator`, `CancellationToken`, the owner from `X-Rider-Id` when the
+   resource has one (`ParseRiderId` is a private helper of `RideEndpoints`: copy it into the endpoints class of
+   another service that needs it), and nothing else. Creation returns `Created<T>` with the `Location` of the new resource.
 4. Authorization policy: not yet. Until the token arrives (#24) the owner is `X-Rider-Id`. When a policy exists, add
    `.RequireAuthorization("<policy>")` to the group or route and a test for 401 and 403.
 5. Add one request to `Rotamo.<Service>.API.http`, with the headers and a body example, in the order of the routes.

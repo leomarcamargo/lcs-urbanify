@@ -17,8 +17,8 @@ The API project only translates HTTP into a use case and back. A reference imple
 - A handler method takes the input, `IMediator` and `CancellationToken`, sends one command or query and returns. No
   business rule, no repository, no `try`/`catch`.
 - Return `TypedResults` with a typed `Task<Ok<T>>`, `Created<T>` or `NoContent`. Creation sets the `Location`.
-- Declare the errors the route can answer: `.ProducesValidationProblem()` and `.ProducesProblem(StatusCodes.Status404NotFound)`
-  or `409`.
+- Declare the errors the route can answer: `.ProducesValidationProblem()` and
+  `.ProducesProblem(StatusCodes.Status404NotFound)` or `409`.
 - Every handler method takes a `CancellationToken` and passes it on.
 - A request body is a record in `Requests/`, named `<UseCase>Request`. Values that are not in the body (the rider)
   are mapped to the command here. The command is not the request.

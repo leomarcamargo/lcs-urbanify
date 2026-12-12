@@ -23,7 +23,8 @@ follow `code-organization.md`.
 
 - Every use case: a unit test of the handler for the happy path and each refusal, and an endpoint test for the status
   codes (201/200, 400, 404, 409) and the body.
-- Every validator rule.
+- Every validator rule that is not trivial: `NotEmpty()` on an id needs no test of its own, because the endpoint test
+  for 400 covers it.
 - Every entity transition, allowed and refused.
 - A new route in the `.http` file is not a test; it needs endpoint tests.
 
