@@ -4,6 +4,7 @@ using Rotamo.Rides.API.Clients;
 using Rotamo.Rides.API.Endpoints;
 using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Extensions;
+using Rotamo.Rides.Application.Options;
 using Rotamo.Rides.Infrastructure.Data.Extensions;
 using Rotamo.ServiceDefaults;
 
@@ -14,6 +15,10 @@ builder.AddRidesData();
 builder.AddRedisClient("redis");
 builder.Services.AddRedisDistributedLock();
 builder.Services.AddRidesApplication();
+builder.Services.AddOptions<RideLockOptions>()
+    .BindConfiguration(RideLockOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 // "fleet" is resolved by service discovery.
 builder.Services.AddHttpClient<IFleetClient, FleetClient>(client => client.BaseAddress = new Uri("http://fleet"));

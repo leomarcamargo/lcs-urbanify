@@ -1,32 +1,30 @@
-using Medallion.Threading;
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Enums;
+using Rotamo.Rides.Application.Locking;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
 
 namespace Rotamo.Rides.Application.Commands.StartRide;
 
-/// <summary>Handles <see cref="StartRideCommand"/>. A lock per vehicle serializes concurrent starts.</summary>
+/// <summary>
+/// Handles <see cref="StartRideCommand"/>. Locks on the vehicle and on the rider serialize concurrent starts, and the
+/// operation stops if either lock is lost.
+/// </summary>
 /// <param name="rideRepository">The ride repository.</param>
 /// <param name="fleetClient">The Fleet service.</param>
-/// <param name="distributedLockProvider">The distributed lock provider.</param>
+/// <param name="rideStartLock">The locks that serialize starts.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class StartRideCommandHandler(
     IRideRepository rideRepository,
     IFleetClient fleetClient,
-    IDistributedLockProvider distributedLockProvider,
+    RideStartLock rideStartLock,
     TimeProvider timeProvider)
     : IRequestHandler<StartRideCommand, RideDto>
 {
-    /// <summary>Gets the name of the lock that guards a vehicle.</summary>
-    /// <param name="vehicleId">The vehicle identifier.</param>
-    /// <returns>The lock name.</returns>
-    public static string LockNameFor(Guid vehicleId) => $"rides:lock:vehicle:{vehicleId}";
-
     /// <inheritdoc />
     public async ValueTask<RideDto> Handle(
         StartRideCommand request,
@@ -34,14 +32,27 @@ public sealed class StartRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        // A contended lock is refused after a short wait, before Fleet or the database are touched.
+        await using var rideStartLease = await rideStartLock
+            .AcquireAsync(request.VehicleId, request.RiderId, cancellationToken);
+
+        try
+        {
+            return await StartAsync(request, rideStartLease.Token);
+        }
+        catch (OperationCanceledException) when (
+            rideStartLease.IsLockLost &&
+            !cancellationToken.IsCancellationRequested)
+        {
+            throw new BusinessException("The start was cancelled because its lock was lost. Try again");
+        }
+    }
+
+    private async ValueTask<RideDto> StartAsync(
+        StartRideCommand request,
+        CancellationToken cancellationToken)
+    {
         var vehicleId = request.VehicleId;
-
-        // No waiting: a second start for the same vehicle is refused at once.
-        await using var handle = await distributedLockProvider
-            .TryAcquireLockAsync(LockNameFor(vehicleId), cancellationToken: cancellationToken);
-
-        if (handle is null)
-            throw new BusinessException("Another ride is being started for this vehicle. Try again later");
 
         // A fast answer for the rider, before the call to Fleet. The unique index is the final guarantee.
         var riderHasActiveRide = await rideRepository.HasActiveRideForRiderAsync(request.RiderId, cancellationToken);
