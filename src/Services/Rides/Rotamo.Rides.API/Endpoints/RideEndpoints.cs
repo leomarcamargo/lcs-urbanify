@@ -1,5 +1,7 @@
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Rotamo.Rides.API.Requests;
 using Rotamo.Rides.Application.Commands.CancelRide;
 using Rotamo.Rides.Application.Commands.FinishRide;
 using Rotamo.Rides.Application.Commands.StartRide;
@@ -13,6 +15,9 @@ namespace Rotamo.Rides.API.Endpoints;
 /// <summary>The ride routes.</summary>
 internal static class RideEndpoints
 {
+    // Stands in for the token subject until Accounts and the gateway arrive.
+    private const string RiderIdHeader = "X-Rider-Id";
+
     /// <summary>Maps <c>/rides</c>.</summary>
     /// <param name="app">The route builder.</param>
     /// <returns>The same route builder, for chaining.</returns>
@@ -61,10 +66,13 @@ internal static class RideEndpoints
         TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id), cancellationToken));
 
     private static async Task<Created<RideDto>> StartAsync(
-        StartRideCommand command,
+        StartRideRequest request,
+        [FromHeader(Name = RiderIdHeader)] Guid? riderId,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
+        // A missing header becomes an empty id, which the validator refuses with a 400.
+        var command = new StartRideCommand(request.VehicleId, riderId ?? Guid.Empty);
         var ride = await mediator.Send(command, cancellationToken);
         return TypedResults.Created($"/rides/{ride.Id}", ride);
     }

@@ -16,7 +16,7 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210021220_Initial";
+    public override string LastMigrationId => "20261212001130_RideStateMachineAndActiveIndexes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,14 +36,36 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("datetimeoffset");
 
+                b.Property<int?>("EnergyPercent")
+                    .HasColumnType("int");
+
+                b.Property<string>("FailureReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
                 b.Property<DateTimeOffset?>("FinishedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<DateTimeOffset>("StartedAt")
+                b.Property<decimal?>("OdometerKm")
+                    .HasPrecision(12, 3)
+                    .HasColumnType("decimal(12,3)");
+
+                b.Property<Guid>("RiderId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTimeOffset?>("StartedAt")
                     .HasColumnType("datetimeoffset");
 
-                b.Property<int>("Status")
-                    .HasColumnType("int");
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("datetimeoffset");
@@ -52,6 +74,16 @@ partial class RidesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uniqueidentifier");
 
                 b.HasKey("Id");
+
+                b.HasIndex("VehicleId");
+
+                b.HasIndex(new[] { "RiderId" }, "IX_Rides_RiderId_Active")
+                    .IsUnique()
+                    .HasFilter("[Status] IN ('Pending', 'InProgress')");
+
+                b.HasIndex(new[] { "VehicleId" }, "IX_Rides_VehicleId_Active")
+                    .IsUnique()
+                    .HasFilter("[Status] IN ('Pending', 'InProgress')");
 
                 b.ToTable("Rides", "domain");
             });

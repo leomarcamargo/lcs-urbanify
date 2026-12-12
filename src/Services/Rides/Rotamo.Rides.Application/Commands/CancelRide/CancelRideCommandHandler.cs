@@ -4,7 +4,6 @@ using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
-using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Application.Commands.CancelRide;
 
@@ -26,11 +25,7 @@ public sealed class CancelRideCommandHandler(
         var ride = await rideRepository.FindByIdAsync(request.Id, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
-        if (ride.Status != RideStatus.Started)
-            throw new BusinessException("Only rides in progress can be cancelled");
-
-        ride.Status = RideStatus.Cancelled;
-        ride.FinishedAt = timeProvider.GetUtcNow();
+        ride.Cancel(timeProvider);
         await rideRepository.SaveChangesAsync(cancellationToken);
 
         return ride.ToDto();

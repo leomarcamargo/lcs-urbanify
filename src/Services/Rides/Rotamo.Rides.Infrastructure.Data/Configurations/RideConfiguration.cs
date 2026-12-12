@@ -8,6 +8,15 @@ namespace Rotamo.Rides.Infrastructure.Data.Configurations;
 /// <summary>Maps <see cref="Ride"/>.</summary>
 internal sealed class RideConfiguration : EntityConfiguration<Ride>
 {
+    /// <summary>The name of the index that allows one active ride per vehicle.</summary>
+    public const string ActiveVehicleIndexName = "IX_Rides_VehicleId_Active";
+
+    /// <summary>The name of the index that allows one active ride per rider.</summary>
+    public const string ActiveRiderIndexName = "IX_Rides_RiderId_Active";
+
+    // The rides that hold their vehicle and their rider. The database is the final guarantee of the rule.
+    private const string ActiveFilter = "[Status] IN ('Pending', 'InProgress')";
+
     /// <inheritdoc />
     protected override void ConfigureEntity(EntityTypeBuilder<Ride> builder)
     {
@@ -15,8 +24,20 @@ internal sealed class RideConfiguration : EntityConfiguration<Ride>
         builder.HasKey(ride => ride.Id);
         builder.Property(ride => ride.Id).ValueGeneratedNever();
         builder.Property(ride => ride.VehicleId).IsRequired();
-        builder.Property(ride => ride.StartedAt).IsRequired();
+        builder.Property(ride => ride.RiderId).IsRequired();
+        builder.Property(ride => ride.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(ride => ride.StartedAt);
         builder.Property(ride => ride.FinishedAt);
-        builder.Property(ride => ride.Status).IsRequired();
+        builder.Property(ride => ride.OdometerKm).HasPrecision(12, 3);
+        builder.Property(ride => ride.EnergyPercent);
+        builder.Property(ride => ride.FailureReason).HasMaxLength(500);
+
+        builder.HasIndex(ride => ride.VehicleId, ActiveVehicleIndexName)
+            .IsUnique()
+            .HasFilter(ActiveFilter);
+        builder.HasIndex(ride => ride.RiderId, ActiveRiderIndexName)
+            .IsUnique()
+            .HasFilter(ActiveFilter);
+        builder.HasIndex(ride => ride.VehicleId);
     }
 }

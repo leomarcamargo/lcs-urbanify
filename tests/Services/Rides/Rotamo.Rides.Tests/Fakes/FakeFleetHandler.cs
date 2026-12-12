@@ -20,10 +20,16 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        // The only route Rides calls: GET /api/v1/vehicles/{id}/status.
+        // The routes Rides calls: GET /api/v1/vehicles/{id}/status and /api/v1/vehicles/{id}/telemetry/latest.
         var vehicleId = Guid.Parse(request.RequestUri!.Segments[4].TrimEnd('/'));
+        var isTelemetry = request.RequestUri.AbsolutePath.EndsWith("/telemetry/latest", StringComparison.Ordinal);
         var response = _statuses.TryGetValue(vehicleId, out var status)
-            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { status }) }
+            ? new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = isTelemetry
+                    ? JsonContent.Create(new { odometerKm = 1000m, energyPercent = 80 })
+                    : JsonContent.Create(new { status }),
+            }
             : new HttpResponseMessage(HttpStatusCode.NotFound);
 
         return Task.FromResult(response);
