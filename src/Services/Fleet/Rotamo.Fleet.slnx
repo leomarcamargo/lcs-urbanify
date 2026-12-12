@@ -20,6 +20,7 @@
     <Project Path="Rotamo.Fleet.Infrastructure.Data/Rotamo.Fleet.Infrastructure.Data.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.Tests/Rotamo.Fleet.Tests.csproj" />
+    <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.UnitTests/Rotamo.Fleet.UnitTests.csproj" />
+    <Project Path="../../../tests/Services/Fleet/Rotamo.Fleet.IntegrationTests/Rotamo.Fleet.IntegrationTests.csproj" />
   </Folder>
 </Solution>

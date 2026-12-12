@@ -15,7 +15,9 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 | `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, the services that release vehicles and locks, and `Clients/Fleet`, the interface and the HTTP client of the Fleet API |
 | `Rotamo.Rides.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the composition in `Program.cs` |
-| `Rotamo.Rides.Tests` | State machine tests, database constraint tests and endpoint tests and concurrency tests (parallel starts, with and without Redis) against SQL Server and Redis containers, with a fake Fleet |
+| `Rotamo.Rides.UnitTests` | State machine, handler, lock and service tests with in-memory fakes; no Docker needed |
+| `Rotamo.Rides.IntegrationTests` | Database constraint, endpoint and concurrency tests (parallel starts, with and without Redis) against SQL Server and Redis containers, with a fake Fleet |
+| `Rotamo.Rides.TestSupport` | The lock fakes shared by both test projects |
 
 ## Endpoints
 
