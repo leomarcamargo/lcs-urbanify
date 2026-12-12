@@ -1,15 +1,25 @@
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Domain.Entities;
+using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Domain.Abstractions;
 
 /// <summary>Stores the rides.</summary>
 public interface IRideRepository
 {
-    /// <summary>Lists every ride, the most recent first.</summary>
+    /// <summary>Lists one page of the rides of a rider, the most recent first.</summary>
+    /// <param name="riderId">The rider identifier.</param>
+    /// <param name="status">Only this status, when given.</param>
+    /// <param name="skip">How many matches come before the page.</param>
+    /// <param name="take">The size of the page.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
-    /// <returns>The rides.</returns>
-    Task<IReadOnlyList<Ride>> GetAllAsync(CancellationToken cancellationToken);
+    /// <returns>The page and the number of matches.</returns>
+    Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByRiderAsync(
+        Guid riderId,
+        RideStatus? status,
+        int skip,
+        int take,
+        CancellationToken cancellationToken);
 
     /// <summary>Lists the rides of a vehicle, the most recent first.</summary>
     /// <param name="vehicleId">The vehicle identifier.</param>

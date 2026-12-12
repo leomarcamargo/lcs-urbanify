@@ -51,5 +51,70 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
         return body ?? throw new InvalidOperationException("Fleet returned an empty telemetry reading.");
     }
 
+    /// <inheritdoc />
+    public async Task ReserveVehicleAsync(
+        Guid vehicleId,
+        Guid rideId,
+        CancellationToken cancellationToken)
+    {
+        // The ride id is the idempotency key. The call is never retried automatically: a repeat is safe, but the
+        // caller decides when to repeat.
+        using var request = new HttpRequestMessage(HttpMethod.Post, ReservationsUri(vehicleId));
+        request.Headers.Add("Idempotency-Key", rideId.ToString());
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            throw new EntityNotFoundException("Vehicle", vehicleId);
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            throw new BusinessException($"Vehicle '{vehicleId}' could not be reserved");
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <inheritdoc />
+    public async Task ConfirmReservationAsync(
+        Guid vehicleId,
+        Guid rideId,
+        CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.PutAsync(
+            ReservationUri(vehicleId, rideId, "/confirmation"),
+            content: null,
+            cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            throw new EntityNotFoundException("Reservation", rideId);
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            throw new BusinessException($"The reservation of vehicle '{vehicleId}' could not be confirmed");
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    /// <inheritdoc />
+    public async Task ReleaseReservationAsync(
+        Guid vehicleId,
+        Guid rideId,
+        CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.DeleteAsync(ReservationUri(vehicleId, rideId, string.Empty), cancellationToken);
+
+        // Releasing is idempotent: a vehicle that is gone holds nothing.
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return;
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    private static Uri ReservationsUri(Guid vehicleId) =>
+        new($"/api/v1/vehicles/{vehicleId}/reservations", UriKind.Relative);
+
+    private static Uri ReservationUri(
+        Guid vehicleId,
+        Guid rideId,
+        string suffix) =>
+        new($"/api/v1/vehicles/{vehicleId}/reservations/{rideId}{suffix}", UriKind.Relative);
+
     private static Uri StatusUri(Guid vehicleId) => new($"/api/v1/vehicles/{vehicleId}/status", UriKind.Relative);
 }

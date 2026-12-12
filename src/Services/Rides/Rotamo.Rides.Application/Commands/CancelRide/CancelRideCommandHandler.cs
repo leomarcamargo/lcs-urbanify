@@ -1,5 +1,6 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
@@ -10,9 +11,11 @@ namespace Rotamo.Rides.Application.Commands.CancelRide;
 /// <summary>Handles <see cref="CancelRideCommand"/>.</summary>
 /// <param name="rideRepository">The ride repository.</param>
 /// <param name="timeProvider">The clock.</param>
+/// <param name="vehicleReleaseService">Releases the vehicle once the ride is cancelled.</param>
 public sealed class CancelRideCommandHandler(
     IRideRepository rideRepository,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IVehicleReleaseService vehicleReleaseService)
     : IRequestHandler<CancelRideCommand, RideDto>
 {
     /// <inheritdoc />
@@ -27,6 +30,10 @@ public sealed class CancelRideCommandHandler(
 
         ride.Cancel(timeProvider);
         await rideRepository.SaveChangesAsync(cancellationToken);
+
+        // A failed release is logged and does not undo the cancellation. A confirmed reservation does not expire:
+        // the vehicle stays in a ride in Fleet until it is released again.
+        await vehicleReleaseService.TryReleaseAsync(ride.VehicleId, ride.Id);
 
         return ride.ToDto();
     }

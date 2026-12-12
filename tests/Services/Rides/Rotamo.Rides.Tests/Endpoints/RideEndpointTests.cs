@@ -27,15 +27,12 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         var created = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         var id = created.GetProperty("id").GetGuid();
-        response.Headers.Location!.ToString().ShouldBe($"/rides/{id}");
+        response.Headers.Location!.ToString().ShouldBe($"/api/v1/rides/{id}");
 
-        var read = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/{id}", Cancellation);
+        var read = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/{id}", Cancellation);
         read.GetProperty("status").GetString().ShouldBe("InProgress");
 
-        var all = await _httpClient.GetFromJsonAsync<JsonElement>("/rides", Cancellation);
-        all.EnumerateArray().ShouldContain(ride => ride.GetProperty("id").GetGuid() == id);
-
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.EnumerateArray().Select(ride => ride.GetProperty("id").GetGuid()).ShouldBe([id]);
     }
 
@@ -64,7 +61,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var started = await (await StartAsync(vehicleId)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
-        var route = $"/rides/{started.GetProperty("id").GetGuid()}/{action}";
+        var route = $"/api/v1/rides/{started.GetProperty("id").GetGuid()}/{action}";
 
         var response = await PatchAsync(route);
 
@@ -103,7 +100,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         var response = await StartAsync(vehicleId);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
     }
 
@@ -118,7 +115,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         var response = await StartAsync(vehicleId, riderId);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
         // The vehicle lock taken first was released again.
         await using var vehicleLock = await distributedLockProvider.TryAcquireLockAsync(RideStartLock.VehicleLockName(vehicleId), cancellationToken: Cancellation);
@@ -131,11 +128,11 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         var fakeDistributedLockProvider = new FakeDistributedLockProvider();
         // The handle already reports a lost lock, as if it expired right after being acquired.
         fakeDistributedLockProvider.LoseOnAcquire = true;
-        using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
+        await using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<IDistributedLockProvider>(fakeDistributedLockProvider)));
         using var client = factory.CreateClient();
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
@@ -144,7 +141,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         var response = await client.SendAsync(request, Cancellation);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
     }
 
@@ -152,13 +149,13 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     public async Task StartRide_WhenALockIsLostWhileFleetIsBeingCalled_ShouldReturnConflictAndCreateNoRide()
     {
         var fakeDistributedLockProvider = new FakeDistributedLockProvider();
-        using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
+        await using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton<IDistributedLockProvider>(fakeDistributedLockProvider)));
         using var client = factory.CreateClient();
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         // The vehicle lock is lost while the call to Fleet is in flight.
         ridesApiFactory.FleetHandler.OnRequest = () => fakeDistributedLockProvider.Handles[0].Lose();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
@@ -175,7 +172,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
             ridesApiFactory.FleetHandler.OnRequest = null;
         }
 
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
     }
 
@@ -197,7 +194,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
 
-        var response = await _httpClient.PostAsJsonAsync("/rides", new { vehicleId }, Cancellation);
+        var response = await _httpClient.PostAsJsonAsync("/api/v1/rides", new { vehicleId }, Cancellation);
 
         var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
         problem.GetProperty("errors").GetProperty("riderId")[0].GetString().ShouldBe("'Rider Id' must not be empty.");
@@ -206,7 +203,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     [Fact]
     public async Task StartRide_WhenTheRiderHeaderIsNotAGuid_ShouldReturnBadRequestWithTheField()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
             Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
         };
@@ -223,7 +220,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var started = await (await StartAsync(vehicleId)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
-        var cancel = $"/rides/{started.GetProperty("id").GetGuid()}/cancel";
+        var cancel = $"/api/v1/rides/{started.GetProperty("id").GetGuid()}/cancel";
         (await PatchAsync(cancel)).EnsureSuccessStatusCode();
 
         // Fleet no longer knows the vehicle, yet the ended ride must answer 409, not 404 or 500.
@@ -247,7 +244,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     [Fact]
     public async Task GetRideById_WhenTheRideDoesNotExist_ShouldReturnNotFound()
     {
-        var response = await _httpClient.GetAsync($"/rides/{Guid.NewGuid()}", Cancellation);
+        var response = await _httpClient.GetAsync($"/api/v1/rides/{Guid.NewGuid()}", Cancellation);
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }
@@ -260,7 +257,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
 
     private async Task AssertMissingRideAsync(string action)
     {
-        var response = await PatchAsync($"/rides/{Guid.NewGuid()}/{action}");
+        var response = await PatchAsync($"/api/v1/rides/{Guid.NewGuid()}/{action}");
 
         await ShouldBeProblemAsync(response, HttpStatusCode.NotFound);
     }
@@ -269,7 +266,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         Guid vehicleId,
         Guid? riderId = null)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/rides")
         {
             Content = JsonContent.Create(new { vehicleId }),
         };

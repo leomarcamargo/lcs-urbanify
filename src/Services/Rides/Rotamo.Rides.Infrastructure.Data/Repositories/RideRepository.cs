@@ -18,11 +18,30 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     private const int DuplicateConstraintKey = 2627;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Ride>> GetAllAsync(CancellationToken cancellationToken) =>
-        await ridesDbContext.Rides
+    public async Task<(IReadOnlyList<Ride> Items, int TotalCount)> ListByRiderAsync(
+        Guid riderId,
+        RideStatus? status,
+        int skip,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var query = ridesDbContext.Rides
             .AsNoTracking()
+            .Where(ride => ride.RiderId == riderId);
+
+        if (status is not null)
+            query = query.Where(ride => ride.Status == status);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
             .OrderByDescending(ride => ride.CreatedAt)
+            .ThenByDescending(ride => ride.Id)
+            .Skip(skip)
+            .Take(take)
             .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(

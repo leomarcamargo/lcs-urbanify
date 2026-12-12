@@ -12,17 +12,20 @@ namespace Rotamo.Rides.Application.Commands.StartRide;
 
 /// <summary>
 /// Handles <see cref="StartRideCommand"/>. Locks on the vehicle and on the rider serialize concurrent starts, and the
-/// operation stops if either lock is lost.
+/// operation stops if either lock is lost. The vehicle is reserved and confirmed in Fleet before the ride is stored;
+/// if anything fails after the reservation, it is released.
 /// </summary>
 /// <param name="rideRepository">The ride repository.</param>
 /// <param name="fleetClient">The Fleet service.</param>
 /// <param name="rideStartLock">The locks that serialize starts.</param>
 /// <param name="timeProvider">The clock.</param>
+/// <param name="vehicleReleaseService">Releases the vehicle when the start fails.</param>
 public sealed class StartRideCommandHandler(
     IRideRepository rideRepository,
     IFleetClient fleetClient,
     RideStartLock rideStartLock,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IVehicleReleaseService vehicleReleaseService)
     : IRequestHandler<StartRideCommand, RideDto>
 {
     /// <inheritdoc />
@@ -48,8 +51,8 @@ public sealed class StartRideCommandHandler(
         }
     }
 
-    // The lease token stops the checks when a lock is lost. The write itself only observes the request token: once it
-    // is sent, cancelling it could report a failure for a ride that was committed.
+    // The lease token stops the checks and the Fleet calls when a lock is lost. The write itself only observes the
+    // request token: once it is sent, cancelling it could report a failure for a ride that was committed.
     private async ValueTask<RideDto> StartAsync(
         StartRideCommand request,
         CancellationToken leaseToken,
@@ -74,8 +77,22 @@ public sealed class StartRideCommandHandler(
         // Pending to in progress is immediate until the vehicle is unlocked through events.
         var ride = Ride.Request(vehicleId, request.RiderId);
         ride.Start(timeProvider);
-        leaseToken.ThrowIfCancellationRequested();
-        await rideRepository.AddAsync(ride, cancellationToken);
+
+        try
+        {
+            // The ride id is the idempotency key of the reservation.
+            await fleetClient.ReserveVehicleAsync(vehicleId, ride.Id, leaseToken);
+            await fleetClient.ConfirmReservationAsync(vehicleId, ride.Id, leaseToken);
+            leaseToken.ThrowIfCancellationRequested();
+            await rideRepository.AddAsync(ride, cancellationToken);
+        }
+        catch
+        {
+            // Compensation: a reservation may exist even when its call failed, and releasing one that does not
+            // exist is harmless. If the release fails too, an unconfirmed reservation expires on its own.
+            await vehicleReleaseService.TryReleaseAsync(vehicleId, ride.Id);
+            throw;
+        }
 
         return ride.ToDto();
     }

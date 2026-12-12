@@ -1,7 +1,9 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Rotamo.Application.Core.Behaviors;
+using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Locking;
+using Rotamo.Rides.Application.Services;
 
 namespace Rotamo.Rides.Application.Extensions;
 
@@ -20,7 +22,9 @@ public static class RidesApplicationExtensions
             options.PipelineBehaviors = [typeof(ValidationBehavior<,>)];
         });
         services.AddValidatorsFromAssemblyContaining(typeof(RidesApplicationExtensions));
+        services.AddSingleton<ILockReleaseService, LockReleaseService>();
         services.AddSingleton<RideStartLock>();
+        services.AddScoped<IVehicleReleaseService, VehicleReleaseService>();
 
         return services;
     }

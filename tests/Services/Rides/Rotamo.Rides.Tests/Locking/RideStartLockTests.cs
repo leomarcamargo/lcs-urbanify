@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Locking;
 using Rotamo.Rides.Application.Options;
+using Rotamo.Rides.Application.Services;
 using Rotamo.Rides.Tests.Fakes;
 using Shouldly;
 
@@ -19,7 +20,7 @@ public sealed class RideStartLockTests
         _rideStartLock = new RideStartLock(
             _fakeDistributedLockProvider,
             Microsoft.Extensions.Options.Options.Create(new RideLockOptions()),
-            NullLogger<RideStartLock>.Instance);
+            new LockReleaseService(NullLogger<LockReleaseService>.Instance));
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 

@@ -13,6 +13,10 @@ These are mandatory. `dotnet build` and `dotnet format` do not check most of the
 - Folders by role, always plural: `Abstractions/` (interfaces), `Options/`, `Extensions/`, `Enums/`, and one folder
   per responsibility for the rest.
 - Nothing loose in a project root besides `Program.cs` and the project file.
+- Logic that several handlers share and that needs dependencies (a client, a logger, a timeout) is a service: the
+  interface in `Abstractions/`, the class in `Services/`, registered in the project's `Add...` extension. `Extensions/`
+  holds only service registration and helpers without dependencies, never a static method that takes a client or a
+  logger on every call.
 - Namespaces follow folders. Test projects mirror the folders of the code they test, with fakes in `Fakes/`.
 - `Rotamo.Infrastructure.Core` is organized by subject (`Correlations/`, `Storages/`): contract, implementation and
   enums stay together.
