@@ -8,9 +8,20 @@ namespace Rotamo.Rides.Tests.Fakes;
 public sealed class FakeFleetHandler : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<Guid, string> _statuses = new();
+    private readonly ConcurrentDictionary<Guid, Guid> _holders = new();
+    private readonly ConcurrentQueue<(Guid VehicleId, Guid RideId)> _releases = new();
 
     /// <summary>Gets or sets what runs when Fleet receives a request, to make something happen mid-flight.</summary>
     public Action? OnRequest { get; set; }
+
+    /// <summary>Gets or sets what runs, with the vehicle, when Fleet receives a reservation, before it answers.</summary>
+    public Action<Guid>? OnReservation { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether releases fail with a server error.</summary>
+    public bool FailReleases { get; set; }
+
+    /// <summary>Gets the releases received, in order.</summary>
+    public IReadOnlyCollection<(Guid VehicleId, Guid RideId)> Releases => _releases;
 
     public Guid AddVehicle(string status = "Available")
     {
@@ -21,24 +32,92 @@ public sealed class FakeFleetHandler : HttpMessageHandler
 
     public void RemoveVehicle(Guid id) => _statuses.TryRemove(id, out _);
 
+    /// <summary>Gets the status Fleet holds for a vehicle.</summary>
+    /// <param name="id">The vehicle identifier.</param>
+    /// <returns>The status.</returns>
+    public string StatusOf(Guid id) => _statuses[id];
+
+    /// <summary>Makes another ride hold a vehicle, as a reservation that won the race would.</summary>
+    /// <param name="vehicleId">The vehicle identifier.</param>
+    /// <param name="rideId">The ride that holds the vehicle.</param>
+    public void Hold(
+        Guid vehicleId,
+        Guid rideId)
+    {
+        _statuses[vehicleId] = "Reserved";
+        _holders[vehicleId] = rideId;
+    }
+
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         OnRequest?.Invoke();
 
-        // The routes Rides calls: GET /api/v1/vehicles/{id}/status and /api/v1/vehicles/{id}/telemetry/latest.
-        var vehicleId = Guid.Parse(request.RequestUri!.Segments[4].TrimEnd('/'));
-        var isTelemetry = request.RequestUri.AbsolutePath.EndsWith("/telemetry/latest", StringComparison.Ordinal);
-        var response = _statuses.TryGetValue(vehicleId, out var status)
-            ? new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Content = isTelemetry
-                    ? JsonContent.Create(new { odometerKm = 1000m, energyPercent = 80 })
-                    : JsonContent.Create(new { status }),
-            }
-            : new HttpResponseMessage(HttpStatusCode.NotFound);
+        // The routes Rides calls, all under /api/v1/vehicles/{id}: telemetry/latest, reservations,
+        // reservations/{rideId}/confirmation and reservations/{rideId}.
+        var segments = request.RequestUri!.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var vehicleId = Guid.Parse(segments[3]);
+        if (!_statuses.ContainsKey(vehicleId))
+            return Respond(HttpStatusCode.NotFound);
 
-        return Task.FromResult(response);
+        var leaf = segments[4];
+        return leaf switch
+        {
+            "telemetry" => Respond(HttpStatusCode.OK, new { odometerKm = 1000m, energyPercent = 80 }),
+            _ => HandleReservation(request, vehicleId, segments),
+        };
+    }
+
+    private static Task<HttpResponseMessage> Respond(
+        HttpStatusCode statusCode,
+        object? body = null) =>
+        Task.FromResult(new HttpResponseMessage(statusCode)
+        {
+            Content = body is null ? null : JsonContent.Create(body),
+        });
+
+    private Task<HttpResponseMessage> HandleReservation(
+        HttpRequestMessage request,
+        Guid vehicleId,
+        string[] segments)
+    {
+        if (request.Method == HttpMethod.Post)
+        {
+            OnReservation?.Invoke(vehicleId);
+            var rideId = Guid.Parse(request.Headers.GetValues("Idempotency-Key").Single());
+            if (_holders.TryGetValue(vehicleId, out var holder) && holder == rideId)
+                return Respond(HttpStatusCode.Created);
+
+            if (_statuses[vehicleId] != "Available")
+                return Respond(HttpStatusCode.Conflict, new { detail = $"Vehicle '{vehicleId}' is not available" });
+
+            _statuses[vehicleId] = "Reserved";
+            _holders[vehicleId] = rideId;
+            return Respond(HttpStatusCode.Created);
+        }
+
+        var heldRideId = Guid.Parse(segments[5]);
+        if (request.Method == HttpMethod.Put)
+        {
+            if (!_holders.TryGetValue(vehicleId, out var holder) || holder != heldRideId)
+                return Respond(HttpStatusCode.NotFound);
+
+            _statuses[vehicleId] = "InRide";
+            return Respond(HttpStatusCode.NoContent);
+        }
+
+        // DELETE: releasing is idempotent, and a ride that holds nothing is a no-op.
+        _releases.Enqueue((vehicleId, heldRideId));
+        if (FailReleases)
+            return Respond(HttpStatusCode.InternalServerError);
+
+        if (_holders.TryGetValue(vehicleId, out var current) && current == heldRideId)
+        {
+            _holders.TryRemove(vehicleId, out _);
+            _statuses[vehicleId] = "Available";
+        }
+
+        return Respond(HttpStatusCode.NoContent);
     }
 }

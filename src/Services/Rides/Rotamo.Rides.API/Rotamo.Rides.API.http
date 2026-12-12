@@ -3,20 +3,23 @@
 @vehicleId = 00000000-0000-0000-0000-000000000000
 @riderId = 00000000-0000-0000-0000-000000000000
 
-### List rides
-GET {{host}}/rides
+### List my rides, filtered and paged
+GET {{host}}/api/v1/rides?status=InProgress&page=1&pageSize=20
 Accept: application/json
+X-Rider-Id: {{riderId}}
 
 ### Get a ride
-GET {{host}}/rides/{{rideId}}
+GET {{host}}/api/v1/rides/{{rideId}}
 Accept: application/json
+X-Rider-Id: {{riderId}}
 
 ### List the rides of a vehicle
-GET {{host}}/rides/vehicle/{{vehicleId}}
+GET {{host}}/api/v1/rides/vehicle/{{vehicleId}}
 Accept: application/json
+X-Rider-Id: {{riderId}}
 
 ### Start a ride
-POST {{host}}/rides
+POST {{host}}/api/v1/rides
 Content-Type: application/json
 X-Rider-Id: {{riderId}}
 
@@ -25,7 +28,9 @@ X-Rider-Id: {{riderId}}
 }
 
 ### Finish a ride
-PATCH {{host}}/rides/{{rideId}}/finish
+PATCH {{host}}/api/v1/rides/{{rideId}}/finish
+X-Rider-Id: {{riderId}}
 
 ### Cancel a ride
-PATCH {{host}}/rides/{{rideId}}/cancel
+PATCH {{host}}/api/v1/rides/{{rideId}}/cancel
+X-Rider-Id: {{riderId}}

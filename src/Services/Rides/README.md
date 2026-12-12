@@ -12,28 +12,35 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 | Project | Content |
 |---|---|
 | `Rotamo.Rides.Domain` | Entities, enums and the repository contract |
-| `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, and the Fleet client contract |
+| `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, the services that release vehicles and locks, and `Clients/Fleet`, the interface and the HTTP client of the Fleet API |
 | `Rotamo.Rides.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
-| `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the Fleet HTTP client |
+| `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the composition in `Program.cs` |
 | `Rotamo.Rides.Tests` | State machine tests, database constraint tests and endpoint tests against SQL Server and Redis containers, with a fake Fleet |
 
 ## Endpoints
 
 | Method | Route | Errors |
 |---|---|---|
-| `GET` | `/rides` | |
-| `GET` | `/rides/{id}` | 404 |
-| `GET` | `/rides/vehicle/{vehicleId}` | |
-| `POST` | `/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride, or a start for the same vehicle or rider in progress) |
-| `PATCH` | `/rides/{id}/finish` | 404, 409 (ride not in progress, or changed at the same time) |
-| `PATCH` | `/rides/{id}/cancel` | 404, 409 (ride not active, or changed at the same time) |
+| `GET` | `/api/v1/rides?status=&page=&pageSize=` (header `X-Rider-Id`) | 400 (no rider id, invalid status or page) |
+| `GET` | `/api/v1/rides/{id}` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider) |
+| `GET` | `/api/v1/rides/vehicle/{vehicleId}` (header `X-Rider-Id`) | 400 (no rider id) |
+| `POST` | `/api/v1/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride, or a start for the same vehicle or rider in progress) |
+| `PATCH` | `/api/v1/rides/{id}/finish` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider), 409 (ride not in progress, or changed at the same time) |
+| `PATCH` | `/api/v1/rides/{id}/cancel` (header `X-Rider-Id`) | 400 (no rider id), 404 (also a ride of another rider), 409 (ride not active, or changed at the same time) |
+
+The list returns the rides of the rider in `X-Rider-Id`, the most recent first, 20 per page by default and 100 at most.
 
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
 ## Dependencies
 
-- **Fleet** (HTTP): reads the vehicle status, and the latest telemetry that finish records on the ride. Rides does not change it until
-  [#18](https://github.com/leomarcamargo/rotamo/issues/18) reserves and releases vehicles.
+- **Fleet** (HTTP): a start reserves the vehicle (`POST .../reservations`, with the ride id as `Idempotency-Key`, never retried
+  automatically) and confirms the reservation before the ride is stored. If anything fails after the reservation, the
+  vehicle is released (`DELETE .../reservations/{rideId}`, up to three attempts), unless the database shows that the ride
+  was stored. Finish and cancel release the vehicle after the ride is saved; a failed release is logged and does not
+  undo the ride, but a confirmed reservation does not expire, so that vehicle stays in a ride in Fleet until it is
+  released again.
+  Finish also reads the latest telemetry.
 - **Redis**: a start takes `rides:lock:vehicle:{id}` and then `rides:lock:rider:{id}`, always in that order, with a short
   timeout (`RideLocks:AcquireTimeout`, 500 ms by default). A start that cannot get a lock answers 409, and a start that
   loses a lock midway is cancelled with 409. The locks only serialize: the database holds the rule when a lock is

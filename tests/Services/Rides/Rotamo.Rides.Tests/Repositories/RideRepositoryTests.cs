@@ -46,7 +46,7 @@ public sealed class RideRepositoryTests(RidesApiFactory ridesApiFactory) : IClas
         await using (var scope = ridesApiFactory.Services.CreateAsyncScope())
         {
             var rideRepository = scope.ServiceProvider.GetRequiredService<IRideRepository>();
-            var loaded = (await rideRepository.FindByIdAsync(first.Id, Cancellation))!;
+            var loaded = (await rideRepository.FindByIdAsync(first.Id, riderId, Cancellation))!;
             loaded.Cancel(TimeProvider.System);
             await rideRepository.SaveChangesAsync(Cancellation);
         }
@@ -60,13 +60,14 @@ public sealed class RideRepositoryTests(RidesApiFactory ridesApiFactory) : IClas
         var ride = Ride.Request(Guid.NewGuid(), Guid.NewGuid());
         ride.Start(TimeProvider.System);
         await AddAsync(ride);
+        var riderId = ride.RiderId;
 
         await using var firstScope = ridesApiFactory.Services.CreateAsyncScope();
         await using var secondScope = ridesApiFactory.Services.CreateAsyncScope();
         var firstRideRepository = firstScope.ServiceProvider.GetRequiredService<IRideRepository>();
         var secondRideRepository = secondScope.ServiceProvider.GetRequiredService<IRideRepository>();
-        var finishing = (await firstRideRepository.FindByIdAsync(ride.Id, Cancellation))!;
-        var cancelling = (await secondRideRepository.FindByIdAsync(ride.Id, Cancellation))!;
+        var finishing = (await firstRideRepository.FindByIdAsync(ride.Id, riderId, Cancellation))!;
+        var cancelling = (await secondRideRepository.FindByIdAsync(ride.Id, riderId, Cancellation))!;
 
         finishing.Finish(1, 1, TimeProvider.System);
         await firstRideRepository.SaveChangesAsync(Cancellation);
@@ -74,7 +75,7 @@ public sealed class RideRepositoryTests(RidesApiFactory ridesApiFactory) : IClas
 
         await Should.ThrowAsync<BusinessException>(() => secondRideRepository.SaveChangesAsync(Cancellation));
         await using var readScope = ridesApiFactory.Services.CreateAsyncScope();
-        var stored = await readScope.ServiceProvider.GetRequiredService<IRideRepository>().FindByIdAsync(ride.Id, Cancellation);
+        var stored = await readScope.ServiceProvider.GetRequiredService<IRideRepository>().FindByIdAsync(ride.Id, riderId, Cancellation);
         stored!.Status.ShouldBe(RideStatus.Finished);
     }
 
