@@ -24,7 +24,7 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 | `GET` | `/rides` | |
 | `GET` | `/rides/{id}` | 404 |
 | `GET` | `/rides/vehicle/{vehicleId}` | |
-| `POST` | `/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride) |
+| `POST` | `/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride, or a start for the same vehicle or rider in progress) |
 | `PATCH` | `/rides/{id}/finish` | 404, 409 (ride not in progress, or changed at the same time) |
 | `PATCH` | `/rides/{id}/cancel` | 404, 409 (ride not active, or changed at the same time) |
 
@@ -34,8 +34,10 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
 
 - **Fleet** (HTTP): reads the vehicle status, and the latest telemetry that finish records on the ride. Rides does not change it until
   [#18](https://github.com/leomarcamargo/rotamo/issues/18) reserves and releases vehicles.
-- **Redis**: the `rides:lock:vehicle:{id}` lock serializes concurrent starts on one vehicle. It only serializes: the
-  database holds the rule when the lock is missing.
+- **Redis**: a start takes `rides:lock:vehicle:{id}` and then `rides:lock:rider:{id}`, always in that order, with a short
+  timeout (`RideLocks:AcquireTimeout`, 500 ms by default). A start that cannot get a lock answers 409, and a start that
+  loses a lock midway is cancelled with 409. The locks only serialize: the database holds the rule when a lock is
+  missing ([ADR 0012](../../../docs/adr/0012-single-active-ride-with-database-constraints-and-redis-lock.md)).
 
 ## Database
 

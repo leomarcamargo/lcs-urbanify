@@ -19,3 +19,4 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0009](0009-run-profiles-and-topology-declared-up-front.md) | Run a subset of services with AppHost profiles and declare the broker topology up front | Accepted | 0002, 0006, 0008 | |
 | [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | |
 | [0011](0011-ai-assisted-development-with-agents-md.md) | Structure AI-assisted development with AGENTS.md and the `.claude` folder | Accepted | | |
+| [0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md) | Guarantee a single active ride with database constraints and serialize starts with a Redis lock | Accepted | 0004, 0005 | |

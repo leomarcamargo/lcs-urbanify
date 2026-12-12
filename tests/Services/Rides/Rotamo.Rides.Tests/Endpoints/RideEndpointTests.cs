@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Medallion.Threading;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Rotamo.Rides.Application.Commands.StartRide;
+using Rotamo.Rides.Application.Locking;
+using Rotamo.Rides.Tests.Fakes;
 using Rotamo.Rides.Tests.Fixtures;
 using Shouldly;
 
@@ -96,7 +98,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
         var distributedLockProvider = ridesApiFactory.Services.GetRequiredService<IDistributedLockProvider>();
-        await using var held = await distributedLockProvider.AcquireLockAsync(StartRideCommandHandler.LockNameFor(vehicleId), cancellationToken: Cancellation);
+        await using var held = await distributedLockProvider.AcquireLockAsync(RideStartLock.VehicleLockName(vehicleId), cancellationToken: Cancellation);
 
         var response = await StartAsync(vehicleId);
 
@@ -106,10 +108,79 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
-    public async Task StartRide_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
+    public async Task StartRide_WhenTheRiderIsLocked_ShouldReturnConflict()
     {
-        await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var riderId = Guid.NewGuid();
+        var distributedLockProvider = ridesApiFactory.Services.GetRequiredService<IDistributedLockProvider>();
+        await using var held = await distributedLockProvider.AcquireLockAsync(RideStartLock.RiderLockName(riderId), cancellationToken: Cancellation);
+
+        var response = await StartAsync(vehicleId, riderId);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        ofVehicle.GetArrayLength().ShouldBe(0);
+        // The vehicle lock taken first was released again.
+        await using var vehicleLock = await distributedLockProvider.TryAcquireLockAsync(RideStartLock.VehicleLockName(vehicleId), cancellationToken: Cancellation);
+        vehicleLock.ShouldNotBeNull();
     }
+
+    [Fact]
+    public async Task StartRide_WhenALockIsAlreadyLost_ShouldReturnConflictAndCreateNoRide()
+    {
+        var fakeDistributedLockProvider = new FakeDistributedLockProvider();
+        // The handle already reports a lost lock, as if it expired right after being acquired.
+        fakeDistributedLockProvider.LoseOnAcquire = true;
+        using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<IDistributedLockProvider>(fakeDistributedLockProvider)));
+        using var client = factory.CreateClient();
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId }),
+        };
+        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+
+        var response = await client.SendAsync(request, Cancellation);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        ofVehicle.GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task StartRide_WhenALockIsLostWhileFleetIsBeingCalled_ShouldReturnConflictAndCreateNoRide()
+    {
+        var fakeDistributedLockProvider = new FakeDistributedLockProvider();
+        using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<IDistributedLockProvider>(fakeDistributedLockProvider)));
+        using var client = factory.CreateClient();
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        // The vehicle lock is lost while the call to Fleet is in flight.
+        ridesApiFactory.FleetHandler.OnRequest = () => fakeDistributedLockProvider.Handles[0].Lose();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId }),
+        };
+        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+
+        try
+        {
+            var response = await client.SendAsync(request, Cancellation);
+
+            await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
+        }
+        finally
+        {
+            ridesApiFactory.FleetHandler.OnRequest = null;
+        }
+
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        ofVehicle.GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task StartRide_WhenTheVehicleDoesNotExist_ShouldReturnNotFound() => await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
 
     [Fact]
     public async Task StartRide_WhenNoVehicleIsGiven_ShouldReturnBadRequestWithTheField()
@@ -202,7 +273,8 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
         {
             Content = JsonContent.Create(new { vehicleId }),
         };
-        request.Headers.Add("X-Rider-Id", (riderId ?? Guid.NewGuid()).ToString());
+        var riderHeader = (riderId ?? Guid.NewGuid()).ToString();
+        request.Headers.Add("X-Rider-Id", riderHeader);
 
         return await _httpClient.SendAsync(request, Cancellation);
     }

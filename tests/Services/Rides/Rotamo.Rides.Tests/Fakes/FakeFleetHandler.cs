@@ -9,6 +9,9 @@ public sealed class FakeFleetHandler : HttpMessageHandler
 {
     private readonly ConcurrentDictionary<Guid, string> _statuses = new();
 
+    /// <summary>Gets or sets what runs when Fleet receives a request, to make something happen mid-flight.</summary>
+    public Action? OnRequest { get; set; }
+
     public Guid AddVehicle(string status = "Available")
     {
         var id = Guid.CreateVersion7();
@@ -22,6 +25,8 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        OnRequest?.Invoke();
+
         // The routes Rides calls: GET /api/v1/vehicles/{id}/status and /api/v1/vehicles/{id}/telemetry/latest.
         var vehicleId = Guid.Parse(request.RequestUri!.Segments[4].TrimEnd('/'));
         var isTelemetry = request.RequestUri.AbsolutePath.EndsWith("/telemetry/latest", StringComparison.Ordinal);
