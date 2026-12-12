@@ -13,9 +13,17 @@ public sealed class FakeLockHandle(
 
     public CancellationToken HandleLostToken => _lostSource.Token;
 
+    /// <summary>Gets or sets whether releasing the lock fails, as when Redis is unreachable.</summary>
+    public bool ThrowOnRelease { get; set; }
+
     public void Lose() => _lostSource.Cancel();
 
-    public void Dispose() => events.Add($"release {name}");
+    public void Dispose()
+    {
+        events.Add($"release {name}");
+        if (ThrowOnRelease)
+            throw new InvalidOperationException("The lock service is unreachable.");
+    }
 
     public ValueTask DisposeAsync()
     {

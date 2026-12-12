@@ -16,10 +16,13 @@ public sealed class FakeDistributedLockProvider : IDistributedLockProvider
     /// <summary>Gets or sets whether every handle given out already reports its lock as lost.</summary>
     public bool LoseOnAcquire { get; set; }
 
+    /// <summary>Gets or sets whether every handle given out fails when it is released.</summary>
+    public bool ThrowOnRelease { get; set; }
+
     /// <summary>Makes a lock look held by another holder.</summary>
     /// <param name="name">The name of the lock.</param>
     public void HoldByOther(string name) => _heldByOthers.Add(name);
 
     public IDistributedLock CreateLock(string name) =>
-        new FakeDistributedLock(name, _heldByOthers.Contains(name), Events, Handles, LoseOnAcquire);
+        new FakeDistributedLock(name, _heldByOthers.Contains(name), Events, Handles, LoseOnAcquire, ThrowOnRelease);
 }

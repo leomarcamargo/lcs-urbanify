@@ -126,7 +126,7 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
-    public async Task StartRide_WhenALockIsLostMidway_ShouldReturnConflictAndCreateNoRide()
+    public async Task StartRide_WhenALockIsAlreadyLost_ShouldReturnConflictAndCreateNoRide()
     {
         var fakeDistributedLockProvider = new FakeDistributedLockProvider();
         // The handle already reports a lost lock, as if it expired right after being acquired.
@@ -149,10 +149,38 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
-    public async Task StartRide_WhenTheVehicleDoesNotExist_ShouldReturnNotFound()
+    public async Task StartRide_WhenALockIsLostWhileFleetIsBeingCalled_ShouldReturnConflictAndCreateNoRide()
     {
-        await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
+        var fakeDistributedLockProvider = new FakeDistributedLockProvider();
+        using var factory = ridesApiFactory.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<IDistributedLockProvider>(fakeDistributedLockProvider)));
+        using var client = factory.CreateClient();
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        // The vehicle lock is lost while the call to Fleet is in flight.
+        ridesApiFactory.FleetHandler.OnRequest = () => fakeDistributedLockProvider.Handles[0].Lose();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId }),
+        };
+        request.Headers.Add("X-Rider-Id", Guid.NewGuid().ToString());
+
+        try
+        {
+            var response = await client.SendAsync(request, Cancellation);
+
+            await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
+        }
+        finally
+        {
+            ridesApiFactory.FleetHandler.OnRequest = null;
+        }
+
+        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/rides/vehicle/{vehicleId}", Cancellation);
+        ofVehicle.GetArrayLength().ShouldBe(0);
     }
+
+    [Fact]
+    public async Task StartRide_WhenTheVehicleDoesNotExist_ShouldReturnNotFound() => await ShouldBeProblemAsync(await StartAsync(Guid.NewGuid()), HttpStatusCode.NotFound);
 
     [Fact]
     public async Task StartRide_WhenNoVehicleIsGiven_ShouldReturnBadRequestWithTheField()

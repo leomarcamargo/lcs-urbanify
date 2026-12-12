@@ -1,6 +1,8 @@
 using Medallion.Threading;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Rides.Application.Extensions;
 using Rotamo.Rides.Application.Options;
 
 namespace Rotamo.Rides.Application.Locking;
@@ -12,9 +14,11 @@ namespace Rotamo.Rides.Application.Locking;
 /// </summary>
 /// <param name="distributedLockProvider">The distributed lock provider.</param>
 /// <param name="rideLockOptions">How long to wait for each lock.</param>
+/// <param name="logger">Where a failed release is logged.</param>
 public sealed class RideStartLock(
     IDistributedLockProvider distributedLockProvider,
-    IOptions<RideLockOptions> rideLockOptions)
+    IOptions<RideLockOptions> rideLockOptions,
+    ILogger<RideStartLock> logger)
 {
     /// <summary>Gets the name of the lock that guards a vehicle.</summary>
     /// <param name="vehicleId">The vehicle identifier.</param>
@@ -53,16 +57,16 @@ public sealed class RideStartLock(
         }
         catch
         {
-            await vehicleHandle.DisposeAsync();
+            await vehicleHandle.ReleaseQuietlyAsync(logger);
             throw;
         }
 
         if (riderHandle is null)
         {
-            await vehicleHandle.DisposeAsync();
+            await vehicleHandle.ReleaseQuietlyAsync(logger);
             throw new BusinessException($"Another ride is being started for rider '{riderId}'. Try again shortly");
         }
 
-        return new RideStartLease(vehicleHandle, riderHandle, cancellationToken);
+        return new RideStartLease(vehicleHandle, riderHandle, logger, cancellationToken);
     }
 }

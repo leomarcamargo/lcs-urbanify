@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Application.Locking;
@@ -15,7 +16,10 @@ public sealed class RideStartLockTests
     private readonly Guid _riderId = Guid.CreateVersion7();
 
     public RideStartLockTests() =>
-        _rideStartLock = new RideStartLock(_fakeDistributedLockProvider, Microsoft.Extensions.Options.Options.Create(new RideLockOptions()));
+        _rideStartLock = new RideStartLock(
+            _fakeDistributedLockProvider,
+            Microsoft.Extensions.Options.Options.Create(new RideLockOptions()),
+            NullLogger<RideStartLock>.Instance);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -106,5 +110,33 @@ public sealed class RideStartLockTests
 
         rideStartLease.Token.IsCancellationRequested.ShouldBeTrue();
         rideStartLease.IsLockLost.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WhenTheRiderLockCannotBeReleased_ShouldStillReleaseTheVehicleLockWithoutThrowing()
+    {
+        var rideStartLease = await _rideStartLock.AcquireAsync(_vehicleId, _riderId, Cancellation);
+        _fakeDistributedLockProvider.Handles[1].ThrowOnRelease = true;
+        _fakeDistributedLockProvider.Events.Clear();
+
+        await rideStartLease.DisposeAsync();
+
+        _fakeDistributedLockProvider.Events.ShouldBe(
+        [
+            $"release {RideStartLock.RiderLockName(_riderId)}",
+            $"release {RideStartLock.VehicleLockName(_vehicleId)}",
+        ]);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_WhenTheRiderIsLockedAndTheVehicleLockCannotBeReleased_ShouldStillRefuseWithTheConflict()
+    {
+        _fakeDistributedLockProvider.HoldByOther(RideStartLock.RiderLockName(_riderId));
+        _fakeDistributedLockProvider.ThrowOnRelease = true;
+
+        var exception = await Should.ThrowAsync<BusinessException>(
+            async () => await _rideStartLock.AcquireAsync(_vehicleId, _riderId, Cancellation));
+
+        exception.Message.ShouldContain(_riderId.ToString());
     }
 }

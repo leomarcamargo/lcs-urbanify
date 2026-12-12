@@ -1,4 +1,6 @@
 using Medallion.Threading;
+using Microsoft.Extensions.Logging;
+using Rotamo.Rides.Application.Extensions;
 
 namespace Rotamo.Rides.Application.Locking;
 
@@ -10,19 +12,23 @@ public sealed class RideStartLease : IAsyncDisposable
 {
     private readonly IDistributedSynchronizationHandle _vehicleHandle;
     private readonly IDistributedSynchronizationHandle _riderHandle;
+    private readonly ILogger _logger;
     private readonly CancellationTokenSource _linkedSource;
 
     /// <summary>Creates a lease over two locks that are already held.</summary>
     /// <param name="vehicleHandle">The handle of the vehicle lock.</param>
     /// <param name="riderHandle">The handle of the rider lock.</param>
+    /// <param name="logger">Where a failed release is logged.</param>
     /// <param name="cancellationToken">The token of the caller.</param>
     public RideStartLease(
         IDistributedSynchronizationHandle vehicleHandle,
         IDistributedSynchronizationHandle riderHandle,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
         _vehicleHandle = vehicleHandle;
         _riderHandle = riderHandle;
+        _logger = logger;
         _linkedSource = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken,
             vehicleHandle.HandleLostToken,
@@ -42,8 +48,8 @@ public sealed class RideStartLease : IAsyncDisposable
     {
         _linkedSource.Dispose();
 
-        // Released in the reverse order of acquisition.
-        await _riderHandle.DisposeAsync();
-        await _vehicleHandle.DisposeAsync();
+        // Released in the reverse order of acquisition. One failed release does not keep the other lock held.
+        await _riderHandle.ReleaseQuietlyAsync(_logger);
+        await _vehicleHandle.ReleaseQuietlyAsync(_logger);
     }
 }
