@@ -1,8 +1,8 @@
 using Medallion.Threading;
 using Microsoft.Extensions.Options;
 using Rotamo.Domain.Core.Exceptions;
-using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Options;
+using Rotamo.Rides.Application.Services.Abstractions;
 
 namespace Rotamo.Rides.Application.Locking;
 

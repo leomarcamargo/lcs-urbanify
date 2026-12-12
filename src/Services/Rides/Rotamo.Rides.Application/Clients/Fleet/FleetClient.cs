@@ -1,41 +1,21 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Rotamo.Domain.Core.Exceptions;
-using Rotamo.Rides.API.Clients.Dtos;
-using Rotamo.Rides.Application.Abstractions;
-using Rotamo.Rides.Application.Dtos;
-using Rotamo.Rides.Application.Enums;
+using Rotamo.Rides.Application.Clients.Fleet.Models;
 
-namespace Rotamo.Rides.API.Clients;
+namespace Rotamo.Rides.Application.Clients.Fleet;
 
-/// <summary>The HTTP implementation of <see cref="IFleetClient"/>.</summary>
+/// <summary>
+/// The HTTP implementation of <see cref="IFleetClient"/>. Handlers depend on the interface, never on this class.
+/// </summary>
 /// <param name="httpClient">The client pointed at the Fleet service.</param>
-internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
+public sealed class FleetClient(HttpClient httpClient) : IFleetClient
 {
-    private static readonly JsonSerializerOptions _jsonSerializerOptions = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() },
-    };
+    private static readonly JsonSerializerOptions _jsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
     /// <inheritdoc />
-    public async Task<FleetVehicleStatus> GetVehicleStatusAsync(
-        Guid vehicleId,
-        CancellationToken cancellationToken)
-    {
-        using var response = await httpClient.GetAsync(StatusUri(vehicleId), cancellationToken);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            throw new EntityNotFoundException("Vehicle", vehicleId);
-
-        response.EnsureSuccessStatusCode();
-        var body = await response.Content
-            .ReadFromJsonAsync<FleetVehicleStatusDto>(_jsonSerializerOptions, cancellationToken);
-
-        return body?.Status ?? throw new InvalidOperationException("Fleet returned an empty vehicle status.");
-    }
-
-    /// <inheritdoc />
-    public async Task<FleetTelemetryDto> GetLatestTelemetryAsync(
+    public async Task<VehicleTelemetry> GetLatestTelemetryAsync(
         Guid vehicleId,
         CancellationToken cancellationToken)
     {
@@ -46,7 +26,7 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
 
         response.EnsureSuccessStatusCode();
         var body = await response.Content
-            .ReadFromJsonAsync<FleetTelemetryDto>(_jsonSerializerOptions, cancellationToken);
+            .ReadFromJsonAsync<VehicleTelemetry>(_jsonSerializerOptions, cancellationToken);
 
         return body ?? throw new InvalidOperationException("Fleet returned an empty telemetry reading.");
     }
@@ -67,7 +47,14 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
             throw new EntityNotFoundException("Vehicle", vehicleId);
 
         if (response.StatusCode == HttpStatusCode.Conflict)
-            throw new BusinessException($"Vehicle '{vehicleId}' could not be reserved");
+        {
+            var message = await ConflictMessageAsync(
+                response,
+                $"Vehicle '{vehicleId}' could not be reserved",
+                cancellationToken);
+
+            throw new BusinessException(message);
+        }
 
         response.EnsureSuccessStatusCode();
     }
@@ -87,7 +74,14 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
             throw new EntityNotFoundException("Reservation", rideId);
 
         if (response.StatusCode == HttpStatusCode.Conflict)
-            throw new BusinessException($"The reservation of vehicle '{vehicleId}' could not be confirmed");
+        {
+            var message = await ConflictMessageAsync(
+                response,
+                $"The reservation of vehicle '{vehicleId}' could not be confirmed",
+                cancellationToken);
+
+            throw new BusinessException(message);
+        }
 
         response.EnsureSuccessStatusCode();
     }
@@ -107,6 +101,25 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
         response.EnsureSuccessStatusCode();
     }
 
+    // Fleet explains a conflict in the detail of its ProblemDetails; without a readable body the fallback stands alone.
+    private static async Task<string> ConflictMessageAsync(
+        HttpResponseMessage response,
+        string fallback,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var problem = await response.Content
+                .ReadFromJsonAsync<FleetProblemResponse>(_jsonSerializerOptions, cancellationToken);
+
+            return string.IsNullOrWhiteSpace(problem?.Detail) ? fallback : $"{fallback}: {problem.Detail}";
+        }
+        catch (JsonException)
+        {
+            return fallback;
+        }
+    }
+
     private static Uri ReservationsUri(Guid vehicleId) =>
         new($"/api/v1/vehicles/{vehicleId}/reservations", UriKind.Relative);
 
@@ -115,6 +128,4 @@ internal sealed class FleetClient(HttpClient httpClient) : IFleetClient
         Guid rideId,
         string suffix) =>
         new($"/api/v1/vehicles/{vehicleId}/reservations/{rideId}{suffix}", UriKind.Relative);
-
-    private static Uri StatusUri(Guid vehicleId) => new($"/api/v1/vehicles/{vehicleId}/status", UriKind.Relative);
 }

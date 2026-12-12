@@ -9,5 +9,6 @@ public sealed class FinishRideCommandValidator : AbstractValidator<FinishRideCom
     public FinishRideCommandValidator()
     {
         RuleFor(command => command.Id).NotEmpty();
+        RuleFor(command => command.RiderId).NotEmpty();
     }
 }

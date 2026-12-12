@@ -46,10 +46,11 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     /// <inheritdoc />
     public async Task<IReadOnlyList<Ride>> GetByVehicleIdAsync(
         Guid vehicleId,
+        Guid riderId,
         CancellationToken cancellationToken) =>
         await ridesDbContext.Rides
             .AsNoTracking()
-            .Where(ride => ride.VehicleId == vehicleId)
+            .Where(ride => ride.VehicleId == vehicleId && ride.RiderId == riderId)
             .OrderByDescending(ride => ride.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -65,8 +66,26 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
     /// <inheritdoc />
     public async Task<Ride?> FindByIdAsync(
         Guid id,
+        Guid riderId,
         CancellationToken cancellationToken) =>
-        await ridesDbContext.Rides.FindAsync([id], cancellationToken);
+        await ridesDbContext.Rides.FirstOrDefaultAsync(
+            ride => ride.Id == id && ride.RiderId == riderId,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Ride?> GetByIdAsync(
+        Guid id,
+        Guid riderId,
+        CancellationToken cancellationToken) =>
+        ridesDbContext.Rides.AsNoTracking().FirstOrDefaultAsync(
+            ride => ride.Id == id && ride.RiderId == riderId,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> ExistsAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        ridesDbContext.Rides.AsNoTracking().AnyAsync(ride => ride.Id == id, cancellationToken);
 
     /// <inheritdoc />
     public async Task AddAsync(

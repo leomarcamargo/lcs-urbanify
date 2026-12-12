@@ -52,12 +52,13 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     [Fact]
     public async Task StartRide_WhenTheVehicleIsAlreadyHeldInFleet_ShouldReturnConflictAndCreateNoRide()
     {
-        // Fleet sees the vehicle as available in the status call, then refuses the reservation.
+        // Another ride takes the vehicle in Fleet just before this reservation, which Fleet then refuses.
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var riderId = Guid.NewGuid();
         ridesApiFactory.FleetHandler.OnReservation = _ => ridesApiFactory.FleetHandler.Hold(vehicleId, Guid.NewGuid());
         try
         {
-            var response = await StartAsync(vehicleId, Guid.NewGuid());
+            var response = await StartAsync(vehicleId, riderId);
 
             response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         }
@@ -66,7 +67,9 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
             ridesApiFactory.FleetHandler.OnReservation = null;
         }
 
-        var ofVehicle = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/vehicle/{vehicleId}", Cancellation);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides/vehicle/{vehicleId}");
+        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        var ofVehicle = await (await _httpClient.SendAsync(request, Cancellation)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         ofVehicle.GetArrayLength().ShouldBe(0);
     }
 
@@ -74,9 +77,10 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     public async Task FinishRide_WhenTheRideIsInProgress_ShouldReleaseTheVehicleInFleet()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        var rideId = await StartAndReadIdAsync(vehicleId);
+        var riderId = Guid.NewGuid();
+        var rideId = await StartAndReadIdAsync(vehicleId, riderId);
 
-        (await PatchAsync($"/api/v1/rides/{rideId}/finish")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await PatchAsync($"/api/v1/rides/{rideId}/finish", riderId)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         ridesApiFactory.FleetHandler.Releases.ShouldContain((vehicleId, rideId));
         ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
@@ -86,9 +90,10 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     public async Task CancelRide_WhenTheRideIsInProgress_ShouldReleaseTheVehicleInFleet()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        var rideId = await StartAndReadIdAsync(vehicleId);
+        var riderId = Guid.NewGuid();
+        var rideId = await StartAndReadIdAsync(vehicleId, riderId);
 
-        (await PatchAsync($"/api/v1/rides/{rideId}/cancel")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await PatchAsync($"/api/v1/rides/{rideId}/cancel", riderId)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         ridesApiFactory.FleetHandler.Releases.ShouldContain((vehicleId, rideId));
         ridesApiFactory.FleetHandler.StatusOf(vehicleId).ShouldBe("Available");
@@ -98,13 +103,14 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     public async Task FinishRide_WhenTheReleaseFails_ShouldStillFinishTheRide()
     {
         var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
-        var rideId = await StartAndReadIdAsync(vehicleId);
+        var riderId = Guid.NewGuid();
+        var rideId = await StartAndReadIdAsync(vehicleId, riderId);
 
         ridesApiFactory.FleetHandler.FailReleases = true;
         HttpResponseMessage response;
         try
         {
-            response = await PatchAsync($"/api/v1/rides/{rideId}/finish");
+            response = await PatchAsync($"/api/v1/rides/{rideId}/finish", riderId);
         }
         finally
         {
@@ -112,7 +118,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         }
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var read = await _httpClient.GetFromJsonAsync<JsonElement>($"/api/v1/rides/{rideId}", Cancellation);
+        var read = await GetRideAsync(rideId, riderId);
         read.GetProperty("status").GetString().ShouldBe("Finished");
     }
 
@@ -121,7 +127,7 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
     {
         var riderId = Guid.NewGuid();
         var finishedId = await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle(), riderId);
-        (await PatchAsync($"/api/v1/rides/{finishedId}/finish")).EnsureSuccessStatusCode();
+        (await PatchAsync($"/api/v1/rides/{finishedId}/finish", riderId)).EnsureSuccessStatusCode();
         var activeId = await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle(), riderId);
         await StartAndReadIdAsync(ridesApiFactory.FleetHandler.AddVehicle());
 
@@ -201,6 +207,25 @@ public sealed class RideLifecycleTests(RidesApiFactory ridesApiFactory) : IClass
         return await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
     }
 
-    private Task<HttpResponseMessage> PatchAsync(string route) =>
-        _httpClient.PatchAsync(route, content: null, Cancellation);
+    private async Task<HttpResponseMessage> PatchAsync(
+        string route,
+        Guid riderId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Patch, route);
+        request.Headers.Add("X-Rider-Id", riderId.ToString());
+
+        return await _httpClient.SendAsync(request, Cancellation);
+    }
+
+    private async Task<JsonElement> GetRideAsync(
+        Guid rideId,
+        Guid riderId)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/rides/{rideId}");
+        request.Headers.Add("X-Rider-Id", riderId.ToString());
+        var response = await _httpClient.SendAsync(request, Cancellation);
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+    }
 }

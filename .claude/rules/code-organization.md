@@ -10,13 +10,19 @@ These are mandatory. `dotnet build` and `dotnet format` do not check most of the
 ## Files and folders
 
 - One type per file, named after the type. This includes nested types, small helpers and test fakes.
-- Folders by role, always plural: `Abstractions/` (interfaces), `Options/`, `Extensions/`, `Enums/`, and one folder
-  per responsibility for the rest.
+- Folders by role, always plural: `Options/`, `Extensions/`, `Enums/`, and one folder per responsibility for the rest.
+  An interface goes in an `Abstractions/` folder inside the folder of its subject (`Services/Abstractions/`), not in
+  one shared by unrelated subjects. A project whose interfaces all share one subject, such as a Domain project with its
+  repository contracts, keeps a single `Abstractions/`.
 - Nothing loose in a project root besides `Program.cs` and the project file.
 - Logic that several handlers share and that needs dependencies (a client, a logger, a timeout) is a service: the
-  interface in `Abstractions/`, the class in `Services/`, registered in the project's `Add...` extension. `Extensions/`
+  interface in `Services/Abstractions/`, the class in `Services/`, registered in the project's `Add...` extension. `Extensions/`
   holds only service registration and helpers without dependencies, never a static method that takes a client or a
   logger on every call.
+- The client of another service or provider lives in `Clients/<Api>/` of the Application (`Clients/Fleet/`): the
+  interface, the implementation and `Models/` with the request and response types of that API. Handlers and services
+  take the interface only, the API project registers the typed `HttpClient` in `Program.cs` and holds no client
+  (ADR 0015). The `ClientIsolationTests` architecture test enforces it.
 - Namespaces follow folders. Test projects mirror the folders of the code they test, with fakes in `Fakes/`.
 - `Rotamo.Infrastructure.Core` is organized by subject (`Correlations/`, `Storages/`): contract, implementation and
   enums stay together.

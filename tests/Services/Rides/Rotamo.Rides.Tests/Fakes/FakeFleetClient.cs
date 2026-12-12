@@ -1,6 +1,5 @@
-using Rotamo.Rides.Application.Abstractions;
-using Rotamo.Rides.Application.Dtos;
-using Rotamo.Rides.Application.Enums;
+using Rotamo.Rides.Application.Clients.Fleet;
+using Rotamo.Rides.Application.Clients.Fleet.Models;
 
 namespace Rotamo.Rides.Tests.Fakes;
 
@@ -10,7 +9,10 @@ public sealed class FakeFleetClient : IFleetClient
     /// <summary>Gets the releases received, in order.</summary>
     public List<(Guid VehicleId, Guid RideId)> Releases { get; } = [];
 
-    /// <summary>Gets or sets whether a release fails, as when Fleet is unreachable.</summary>
+    /// <summary>Gets or sets how many releases fail before one succeeds, as when Fleet is briefly unreachable.</summary>
+    public int FailedReleases { get; set; }
+
+    /// <summary>Gets or sets whether every release fails, as when Fleet is unreachable.</summary>
     public bool ThrowOnRelease { get; set; }
 
     /// <summary>Gets the token of the last release.</summary>
@@ -24,17 +26,18 @@ public sealed class FakeFleetClient : IFleetClient
         Releases.Add((vehicleId, rideId));
         LastReleaseToken = cancellationToken;
 
+        if (FailedReleases > 0)
+        {
+            FailedReleases--;
+            return Task.FromException(new HttpRequestException("Fleet is unreachable."));
+        }
+
         return ThrowOnRelease
             ? Task.FromException(new HttpRequestException("Fleet is unreachable."))
             : Task.CompletedTask;
     }
 
-    public Task<FleetVehicleStatus> GetVehicleStatusAsync(
-        Guid vehicleId,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
-
-    public Task<FleetTelemetryDto> GetLatestTelemetryAsync(
+    public Task<VehicleTelemetry> GetLatestTelemetryAsync(
         Guid vehicleId,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
@@ -43,11 +46,11 @@ public sealed class FakeFleetClient : IFleetClient
         Guid vehicleId,
         Guid rideId,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        Task.CompletedTask;
 
     public Task ConfirmReservationAsync(
         Guid vehicleId,
         Guid rideId,
         CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        Task.CompletedTask;
 }

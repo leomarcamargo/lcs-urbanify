@@ -1,8 +1,9 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
-using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
+using Rotamo.Rides.Application.Services.Abstractions;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
 
@@ -27,7 +28,7 @@ public sealed class FinishRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var ride = await rideRepository.FindByIdAsync(request.Id, cancellationToken)
+        var ride = await rideRepository.FindByIdAsync(request.Id, request.RiderId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         // Refuse an ended ride before calling Fleet: Fleet being down must not hide the 409.

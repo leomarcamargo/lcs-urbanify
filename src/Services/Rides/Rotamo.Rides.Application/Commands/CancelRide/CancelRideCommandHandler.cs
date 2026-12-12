@@ -1,8 +1,8 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
-using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
+using Rotamo.Rides.Application.Services.Abstractions;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
 
@@ -25,7 +25,7 @@ public sealed class CancelRideCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var ride = await rideRepository.FindByIdAsync(request.Id, cancellationToken)
+        var ride = await rideRepository.FindByIdAsync(request.Id, request.RiderId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
         ride.Cancel(timeProvider);

@@ -30,8 +30,12 @@ asynchronous.
 - Rides calls `POST /api/v1/vehicles/{id}/reservations` with the ride id as `Idempotency-Key`, then confirms the
   reservation, and only then stores the ride. The call is never retried automatically, because a repeat is the caller's
   decision; repeating it with the same key is safe.
-- If storing the ride fails, or anything after the reservation does, Rides releases the vehicle. The release does not
-  observe the token of the request, has its own short timeout and never throws: a failed release is logged.
+- If the reservation is refused or storing the ride fails, Rides releases the vehicle. Before releasing after a failure
+  that may have come after the commit (a cancellation or a timeout), Rides asks the database whether the ride was
+  stored: a stored ride keeps its vehicle and the start succeeds. If the database cannot answer, the vehicle is not
+  released, because sharing a vehicle is worse than a reservation left to be reconciled.
+- The release does not observe the token of the request, has its own short timeout per attempt, is repeated up to three
+  times and never throws: a release that still fails is logged.
 - An unconfirmed reservation expires, and a Fleet job releases the expired ones, so a crashed or partitioned Rides does
   not hold a vehicle for ever.
 - Finish and cancel release the vehicle after the ride is saved. The ride is the source of truth: a failed release does
@@ -40,11 +44,14 @@ asynchronous.
 ## Consequences
 
 The vehicle cannot be promised twice, and the rider gets an answer that already reflects it. A start depends on Fleet
-being up, and a Fleet outage refuses new rides while rides in progress are not affected.
+being up, and so does finishing a ride, which reads the telemetry and releases the vehicle. During a Fleet outage new
+rides are refused and rides in progress cannot be finished, but they can be cancelled in Rides, and the vehicle is
+released when Fleet is back only if the release is retried.
 
-A confirmed reservation has no expiry. A release that fails after the confirmation, or a crash between the
-confirmation and the storing of the ride, leaves the vehicle in a ride in Fleet until it is released again. This has to
-be closed by a reconciliation job or by events, and it is watched through the warning log of the failed release.
+A confirmed reservation has no expiry. A release that fails on every attempt, or a crash between the confirmation and
+the storing of the ride, leaves the vehicle in a ride in Fleet until it is released again. The retries cover a brief
+outage only. A reconciliation job or events have to close the rest, and the warning log of the failed release shows
+when it happened.
 
 Compensation is best effort and the database of Rides remains the guarantee of the single active ride
 ([ADR 0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md)).

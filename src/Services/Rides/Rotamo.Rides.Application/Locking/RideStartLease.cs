@@ -1,5 +1,5 @@
 using Medallion.Threading;
-using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Services.Abstractions;
 
 namespace Rotamo.Rides.Application.Locking;
 

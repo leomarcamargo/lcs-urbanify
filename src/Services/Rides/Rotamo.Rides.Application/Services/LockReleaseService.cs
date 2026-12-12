@@ -1,6 +1,6 @@
 using Medallion.Threading;
 using Microsoft.Extensions.Logging;
-using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Services.Abstractions;
 
 namespace Rotamo.Rides.Application.Services;
 

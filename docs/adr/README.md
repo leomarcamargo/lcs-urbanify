@@ -8,7 +8,7 @@ one is marked `Superseded`. This index is the only place that shows which later 
 
 | ADR | Decision | Status | Builds on | Refined by |
 |---|---|---|---|---|
-| [0001](0001-independent-microservices-in-a-monorepo.md) | Organize the system as independent microservices in a monorepo | Accepted | | 0002, 0005 |
+| [0001](0001-independent-microservices-in-a-monorepo.md) | Organize the system as independent microservices in a monorepo | Accepted | | 0002, 0005, 0015 |
 | [0002](0002-one-solution-per-service-and-a-root-solution.md) | Use one solution per service plus a complete root solution | Accepted | 0001 | 0009 |
 | [0003](0003-target-dotnet-11-and-aspire-17.md) | Target .NET 11 and Aspire 17 | Accepted | | 0006 |
 | [0004](0004-permissive-open-source-libraries-only.md) | Accept only permissive open source libraries, with documented infrastructure exceptions | Accepted | | 0005, 0007, 0010, 0014 |
@@ -17,8 +17,9 @@ one is marked `Superseded`. This index is the only place that shows which later 
 | [0007](0007-keycloak-project-image-and-public-issuer.md) | Run Keycloak from a project image with a versioned realm and a public issuer | Accepted | 0004, 0006 | |
 | [0008](0008-one-shot-setup-project.md) | Run setup tasks in a one-shot Setup project | Accepted | 0005 | 0009 |
 | [0009](0009-run-profiles-and-topology-declared-up-front.md) | Run a subset of services with AppHost profiles and declare the broker topology up front | Accepted | 0002, 0006, 0008 | |
-| [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | |
+| [0010](0010-xunit-v3-testing-platform-and-testcontainers.md) | Adopt xUnit v3, Microsoft Testing Platform and Testcontainers | Accepted | 0004 | 0015 |
 | [0011](0011-ai-assisted-development-with-agents-md.md) | Structure AI-assisted development with AGENTS.md and the `.claude` folder | Accepted | | |
 | [0012](0012-single-active-ride-with-database-constraints-and-redis-lock.md) | Guarantee a single active ride with database constraints and serialize starts with a Redis lock | Accepted | 0004, 0005 | 0013 |
 | [0013](0013-reserve-the-vehicle-synchronously.md) | Reserve the vehicle synchronously and keep the rest of the flow asynchronous | Accepted | 0005, 0012 | |
 | [0014](0014-cqrs-with-mediator-fluentvalidation-and-manual-mapping.md) | Use CQRS with Mediator, validate commands with FluentValidation and map by hand | Accepted | 0004 | |
+| [0015](0015-clients-of-external-apis-live-in-the-application.md) | Keep the client of each external API in a Clients folder of the Application, behind an interface | Accepted | 0001, 0014 | |

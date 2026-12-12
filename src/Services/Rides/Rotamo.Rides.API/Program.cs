@@ -1,8 +1,7 @@
 using Rotamo.Infrastructure.Api.Extensions;
 using Rotamo.Infrastructure.CrossCutting.Redis.Extensions;
-using Rotamo.Rides.API.Clients;
 using Rotamo.Rides.API.Endpoints;
-using Rotamo.Rides.Application.Abstractions;
+using Rotamo.Rides.Application.Clients.Fleet;
 using Rotamo.Rides.Application.Extensions;
 using Rotamo.Rides.Application.Options;
 using Rotamo.Rides.Infrastructure.Data.Extensions;

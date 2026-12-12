@@ -70,15 +70,19 @@ internal static class RideEndpoints
 
     private static async Task<Ok<IReadOnlyList<RideDto>>> GetByVehicleAsync(
         Guid vehicleId,
+        [FromHeader(Name = RiderIdHeader)] string? riderId,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetRidesByVehicleQuery(vehicleId), cancellationToken));
+        TypedResults.Ok(await mediator.Send(
+            new GetRidesByVehicleQuery(vehicleId, ParseRiderId(riderId)),
+            cancellationToken));
 
     private static async Task<Ok<RideDto>> GetByIdAsync(
         Guid id,
+        [FromHeader(Name = RiderIdHeader)] string? riderId,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new GetRideByIdQuery(id, ParseRiderId(riderId)), cancellationToken));
 
     private static async Task<Created<RideDto>> StartAsync(
         StartRideRequest request,
@@ -93,15 +97,17 @@ internal static class RideEndpoints
 
     private static async Task<Ok<RideDto>> FinishAsync(
         Guid id,
+        [FromHeader(Name = RiderIdHeader)] string? riderId,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new FinishRideCommand(id, ParseRiderId(riderId)), cancellationToken));
 
     private static async Task<Ok<RideDto>> CancelAsync(
         Guid id,
+        [FromHeader(Name = RiderIdHeader)] string? riderId,
         IMediator mediator,
         CancellationToken cancellationToken) =>
-        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id), cancellationToken));
+        TypedResults.Ok(await mediator.Send(new CancelRideCommand(id, ParseRiderId(riderId)), cancellationToken));
 
     // A missing or malformed header becomes an empty id, which the validator refuses with a 400.
     private static Guid ParseRiderId(string? riderId) => Guid.TryParse(riderId, out var parsed) ? parsed : Guid.Empty;

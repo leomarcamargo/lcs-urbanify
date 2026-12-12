@@ -1,9 +1,9 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Rotamo.Application.Core.Behaviors;
-using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Locking;
 using Rotamo.Rides.Application.Services;
+using Rotamo.Rides.Application.Services.Abstractions;
 
 namespace Rotamo.Rides.Application.Extensions;
 

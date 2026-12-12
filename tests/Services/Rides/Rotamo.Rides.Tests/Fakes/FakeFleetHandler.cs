@@ -54,17 +54,16 @@ public sealed class FakeFleetHandler : HttpMessageHandler
     {
         OnRequest?.Invoke();
 
-        // The routes Rides calls, all under /api/v1/vehicles/{id}: status, telemetry/latest, reservations,
+        // The routes Rides calls, all under /api/v1/vehicles/{id}: telemetry/latest, reservations,
         // reservations/{rideId}/confirmation and reservations/{rideId}.
         var segments = request.RequestUri!.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var vehicleId = Guid.Parse(segments[3]);
-        if (!_statuses.TryGetValue(vehicleId, out var status))
+        if (!_statuses.ContainsKey(vehicleId))
             return Respond(HttpStatusCode.NotFound);
 
         var leaf = segments[4];
         return leaf switch
         {
-            "status" => Respond(HttpStatusCode.OK, new { status }),
             "telemetry" => Respond(HttpStatusCode.OK, new { odometerKm = 1000m, energyPercent = 80 }),
             _ => HandleReservation(request, vehicleId, segments),
         };
@@ -91,7 +90,7 @@ public sealed class FakeFleetHandler : HttpMessageHandler
                 return Respond(HttpStatusCode.Created);
 
             if (_statuses[vehicleId] != "Available")
-                return Respond(HttpStatusCode.Conflict);
+                return Respond(HttpStatusCode.Conflict, new { detail = $"Vehicle '{vehicleId}' is not available" });
 
             _statuses[vehicleId] = "Reserved";
             _holders[vehicleId] = rideId;

@@ -1,6 +1,6 @@
 using Medallion.Threading;
 
-namespace Rotamo.Rides.Application.Abstractions;
+namespace Rotamo.Rides.Application.Services.Abstractions;
 
 /// <summary>Releases distributed locks.</summary>
 public interface ILockReleaseService

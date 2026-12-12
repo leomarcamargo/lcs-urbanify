@@ -15,25 +15,35 @@ public sealed class VehicleReleaseServiceTests
     public VehicleReleaseServiceTests() =>
         _vehicleReleaseService = new VehicleReleaseService(
             _fakeFleetClient,
+            TimeProvider.System,
             NullLogger<VehicleReleaseService>.Instance);
 
     [Fact]
-    public async Task TryReleaseAsync_ShouldReleaseTheVehicleOfTheRide()
+    public async Task TryReleaseAsync_ShouldReleaseTheVehicleOfTheRideOnce()
     {
-        var released = await _vehicleReleaseService.TryReleaseAsync(_vehicleId, _rideId);
+        await _vehicleReleaseService.TryReleaseAsync(_vehicleId, _rideId);
 
-        released.ShouldBeTrue();
         _fakeFleetClient.Releases.ShouldBe([(_vehicleId, _rideId)]);
     }
 
     [Fact]
-    public async Task TryReleaseAsync_WhenFleetFails_ShouldReturnFalseWithoutThrowing()
+    public async Task TryReleaseAsync_WhenFleetFailsBriefly_ShouldRepeatUntilItSucceeds()
+    {
+        _fakeFleetClient.FailedReleases = 2;
+
+        await _vehicleReleaseService.TryReleaseAsync(_vehicleId, _rideId);
+
+        _fakeFleetClient.Releases.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task TryReleaseAsync_WhenFleetKeepsFailing_ShouldGiveUpAfterThreeAttemptsWithoutThrowing()
     {
         _fakeFleetClient.ThrowOnRelease = true;
 
-        var released = await _vehicleReleaseService.TryReleaseAsync(_vehicleId, _rideId);
+        await Should.NotThrowAsync(() => _vehicleReleaseService.TryReleaseAsync(_vehicleId, _rideId));
 
-        released.ShouldBeFalse();
+        _fakeFleetClient.Releases.Count.ShouldBe(3);
     }
 
     [Fact]

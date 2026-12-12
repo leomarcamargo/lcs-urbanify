@@ -11,10 +11,12 @@ X-Rider-Id: {{riderId}}
 ### Get a ride
 GET {{host}}/api/v1/rides/{{rideId}}
 Accept: application/json
+X-Rider-Id: {{riderId}}
 
 ### List the rides of a vehicle
 GET {{host}}/api/v1/rides/vehicle/{{vehicleId}}
 Accept: application/json
+X-Rider-Id: {{riderId}}
 
 ### Start a ride
 POST {{host}}/api/v1/rides
@@ -27,6 +29,8 @@ X-Rider-Id: {{riderId}}
 
 ### Finish a ride
 PATCH {{host}}/api/v1/rides/{{rideId}}/finish
+X-Rider-Id: {{riderId}}
 
 ### Cancel a ride
 PATCH {{host}}/api/v1/rides/{{rideId}}/cancel
+X-Rider-Id: {{riderId}}
