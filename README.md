@@ -9,17 +9,21 @@ Rotamo is the evolution of Urbanify, a two-API vehicle rental system.
 
 ## Current state
 
-The first release, `v0.1 · Foundation`, delivers the platform: the Fleet and Rides services, the local infrastructure,
-CI and the project conventions. Authentication on the APIs, messaging, billing, payments, notifications, the API
-gateway and the backoffice come in the next releases, tracked in the
-[roadmap](https://github.com/users/leomarcamargo/projects/1).
+The latest release, `v0.2 · Single Active Ride`, builds on the platform of `v0.1 · Foundation` (the local
+infrastructure, CI and the project conventions) and delivers the core business rule: **one active ride per vehicle and
+one per rider**. The database holds the rule with filtered unique indexes, and a Redis lock only serializes the starts.
+Fleet reserves vehicles with idempotent reservations that expire, and a ride start reserves the vehicle, stores the ride
+and compensates when something fails. Authentication on the APIs, messaging, telemetry, billing, payments,
+notifications, the API gateway and the backoffice come in the next releases, tracked in the
+[roadmap](https://github.com/users/leomarcamargo/projects/1). Until the token arrives, the rider comes from the
+`X-Rider-Id` header.
 
 ```mermaid
 flowchart LR
     client([Client]) --> rides[Rides API]
     client --> fleet[Fleet API]
-    rides -- vehicle status --> fleet
-    rides -- lock per vehicle --> redis[(Redis)]
+    rides -- reserve and release vehicle --> fleet
+    rides -- locks per vehicle and rider --> redis[(Redis)]
     rides --> ridesdb[(rides-db)]
     fleet --> fleetdb[(fleet-db)]
     setup[Rotamo.Setup] -. databases, logins, migrations .-> ridesdb
