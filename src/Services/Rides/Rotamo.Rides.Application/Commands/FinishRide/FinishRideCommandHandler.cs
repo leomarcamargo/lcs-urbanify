@@ -28,6 +28,9 @@ public sealed class FinishRideCommandHandler(
         var ride = await rideRepository.FindByIdAsync(request.Id, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
+        // Refuse an ended ride before calling Fleet: Fleet being down must not hide the 409.
+        ride.EnsureCanFinish();
+
         var telemetry = await fleetClient.GetLatestTelemetryAsync(ride.VehicleId, cancellationToken);
 
         ride.Finish(telemetry.OdometerKm, telemetry.EnergyPercent, timeProvider);

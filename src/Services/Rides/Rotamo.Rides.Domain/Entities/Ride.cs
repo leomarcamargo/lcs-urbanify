@@ -83,6 +83,14 @@ public sealed class Ride : AuditableEntity, IVersioned
         StartedAt = timeProvider.GetUtcNow();
     }
 
+    /// <summary>Checks that the ride can be finished, so a caller can refuse before it gathers the readings.</summary>
+    /// <exception cref="BusinessException">The ride is not in progress.</exception>
+    public void EnsureCanFinish()
+    {
+        if (Status != RideStatus.InProgress)
+            throw Refused("finish");
+    }
+
     /// <summary>Finishes a ride in progress.</summary>
     /// <param name="odometerKm">The odometer of the vehicle in kilometers.</param>
     /// <param name="energyPercent">The battery or fuel level, from 0 to 100.</param>
@@ -98,8 +106,7 @@ public sealed class Ride : AuditableEntity, IVersioned
         ArgumentOutOfRangeException.ThrowIfLessThan(energyPercent, 0);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(energyPercent, 100);
 
-        if (Status != RideStatus.InProgress)
-            throw Refused("finish");
+        EnsureCanFinish();
 
         Status = RideStatus.Finished;
         OdometerKm = odometerKm;

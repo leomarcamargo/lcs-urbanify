@@ -43,13 +43,18 @@ public sealed class StartRideCommandHandler(
         if (handle is null)
             throw new BusinessException("Another ride is being started for this vehicle. Try again later");
 
+        // A fast answer for the rider, before the call to Fleet. The unique index is the final guarantee.
+        var riderHasActiveRide = await rideRepository.HasActiveRideForRiderAsync(request.RiderId, cancellationToken);
+        if (riderHasActiveRide)
+            throw new BusinessException($"Rider '{request.RiderId}' already has a ride in progress");
+
         var vehicleStatus = await fleetClient.GetVehicleStatusAsync(vehicleId, cancellationToken);
         if (vehicleStatus != FleetVehicleStatus.Available)
             throw new BusinessException($"Vehicle '{vehicleId}' is not available. Current status: {vehicleStatus}");
 
-        // A fast answer for the common case. The unique indexes of the database are the final guarantee, for the
-        // vehicle and for the rider.
-        if (await rideRepository.HasActiveRideAsync(vehicleId, cancellationToken))
+        // A fast answer for the vehicle. The unique index of the database is the final guarantee.
+        var vehicleHasActiveRide = await rideRepository.HasActiveRideAsync(vehicleId, cancellationToken);
+        if (vehicleHasActiveRide)
             throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
 
         // Pending to in progress is immediate until the vehicle is unlocked through events.

@@ -70,16 +70,38 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
             ridesDbContext.ChangeTracker.Clear();
             throw new BusinessException("The ride was changed by another request. Try again");
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is SqlException { Number: DuplicateIndexKey or DuplicateConstraintKey })
+        catch (DbUpdateException exception)
         {
+            var message = ActiveRideMessage(exception);
+            if (message is null)
+                throw;
+
             ridesDbContext.ChangeTracker.Clear();
-            throw new BusinessException(ActiveRideMessage((SqlException)exception.InnerException!));
+            throw new BusinessException(message);
         }
     }
 
-    private static string ActiveRideMessage(SqlException sqlException) =>
-        sqlException.Message.Contains(RideConfiguration.ActiveRiderIndexName, StringComparison.Ordinal)
-            ? "The rider already has a ride in progress"
-            : "The vehicle already has a ride in progress";
+    /// <inheritdoc />
+    public Task<bool> HasActiveRideForRiderAsync(
+        Guid riderId,
+        CancellationToken cancellationToken) =>
+        ridesDbContext.Rides.AnyAsync(
+            ride => ride.RiderId == riderId &&
+                (ride.Status == RideStatus.Pending || ride.Status == RideStatus.InProgress),
+            cancellationToken);
+
+    // Only the two active-ride indexes count; any other duplicate key is not this rule and propagates.
+    private static string? ActiveRideMessage(DbUpdateException exception)
+    {
+        if (exception.InnerException is not SqlException { Number: DuplicateIndexKey or DuplicateConstraintKey } sqlException)
+            return null;
+
+        if (sqlException.Message.Contains(RideConfiguration.ActiveRiderIndexName, StringComparison.Ordinal))
+            return "The rider already has a ride in progress";
+
+        if (sqlException.Message.Contains(RideConfiguration.ActiveVehicleIndexName, StringComparison.Ordinal))
+            return "The vehicle already has a ride in progress";
+
+        return null;
+    }
 }

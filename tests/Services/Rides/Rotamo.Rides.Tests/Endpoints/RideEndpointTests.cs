@@ -133,6 +133,36 @@ public sealed class RideEndpointTests(RidesApiFactory ridesApiFactory) : IClassF
     }
 
     [Fact]
+    public async Task StartRide_WhenTheRiderHeaderIsNotAGuid_ShouldReturnBadRequestWithTheField()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/rides")
+        {
+            Content = JsonContent.Create(new { vehicleId = ridesApiFactory.FleetHandler.AddVehicle() }),
+        };
+        request.Headers.Add("X-Rider-Id", "not-a-guid");
+
+        var response = await _httpClient.SendAsync(request, Cancellation);
+
+        var problem = await ShouldBeProblemAsync(response, HttpStatusCode.BadRequest);
+        problem.GetProperty("errors").GetProperty("riderId")[0].GetString().ShouldBe("'Rider Id' must not be empty.");
+    }
+
+    [Fact]
+    public async Task FinishRide_WhenTheRideEndedAndFleetIsDown_ShouldStillReturnConflict()
+    {
+        var vehicleId = ridesApiFactory.FleetHandler.AddVehicle();
+        var started = await (await StartAsync(vehicleId)).Content.ReadFromJsonAsync<JsonElement>(Cancellation);
+        var cancel = $"/rides/{started.GetProperty("id").GetGuid()}/cancel";
+        (await PatchAsync(cancel)).EnsureSuccessStatusCode();
+
+        // Fleet no longer knows the vehicle, yet the ended ride must answer 409, not 404 or 500.
+        ridesApiFactory.FleetHandler.RemoveVehicle(vehicleId);
+        var response = await PatchAsync(cancel.Replace("/cancel", "/finish", StringComparison.Ordinal));
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task StartRide_WhenTheRiderHasARideInProgress_ShouldReturnConflict()
     {
         var riderId = Guid.NewGuid();

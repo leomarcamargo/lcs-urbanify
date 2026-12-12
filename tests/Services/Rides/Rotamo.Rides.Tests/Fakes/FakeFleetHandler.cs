@@ -16,6 +16,8 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         return id;
     }
 
+    public void RemoveVehicle(Guid id) => _statuses.TryRemove(id, out _);
+
     protected override Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)

@@ -10,7 +10,13 @@ public sealed class RideTests
 {
     private readonly FakeTimeProvider _timeProvider = new(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
-    public static TheoryData<RideStatus> AllStatuses => new(Enum.GetValues<RideStatus>());
+    public static TheoryData<RideStatus> NotPending => StatusesExcept(RideStatus.Pending);
+
+    public static TheoryData<RideStatus> NotInProgress => StatusesExcept(RideStatus.InProgress);
+
+    public static TheoryData<RideStatus> NotActive => StatusesExcept(
+        RideStatus.Pending,
+        RideStatus.InProgress);
 
     [Fact]
     public void Request_ShouldCreateAPendingRide()
@@ -94,12 +100,9 @@ public sealed class RideTests
     }
 
     [Theory]
-    [MemberData(nameof(AllStatuses))]
+    [MemberData(nameof(NotPending))]
     public void Start_WhenNotPending_ShouldBeRefused(RideStatus status)
     {
-        if (status == RideStatus.Pending)
-            return;
-
         var ride = RideIn(status);
 
         Should.Throw<BusinessException>(() => ride.Start(_timeProvider));
@@ -107,12 +110,9 @@ public sealed class RideTests
     }
 
     [Theory]
-    [MemberData(nameof(AllStatuses))]
+    [MemberData(nameof(NotInProgress))]
     public void Finish_WhenNotInProgress_ShouldBeRefused(RideStatus status)
     {
-        if (status == RideStatus.InProgress)
-            return;
-
         var ride = RideIn(status);
 
         Should.Throw<BusinessException>(() => ride.Finish(1, 1, _timeProvider));
@@ -120,12 +120,9 @@ public sealed class RideTests
     }
 
     [Theory]
-    [MemberData(nameof(AllStatuses))]
+    [MemberData(nameof(NotActive))]
     public void Cancel_WhenNotActive_ShouldBeRefused(RideStatus status)
     {
-        if (status is RideStatus.Pending or RideStatus.InProgress)
-            return;
-
         var ride = RideIn(status);
 
         Should.Throw<BusinessException>(() => ride.Cancel(_timeProvider));
@@ -133,12 +130,9 @@ public sealed class RideTests
     }
 
     [Theory]
-    [MemberData(nameof(AllStatuses))]
+    [MemberData(nameof(NotPending))]
     public void Fail_WhenNotPending_ShouldBeRefused(RideStatus status)
     {
-        if (status == RideStatus.Pending)
-            return;
-
         var ride = RideIn(status);
 
         Should.Throw<BusinessException>(() => ride.Fail("Any reason", _timeProvider));
@@ -170,6 +164,9 @@ public sealed class RideTests
 
         Should.Throw<ArgumentException>(() => ride.Fail(" ", _timeProvider));
     }
+
+    private static TheoryData<RideStatus> StatusesExcept(params RideStatus[] excluded) =>
+        new(Enum.GetValues<RideStatus>().Where(status => !excluded.Contains(status)));
 
     // Walks the state machine to the wanted status, the way the use cases do.
     private Ride RideIn(RideStatus status)

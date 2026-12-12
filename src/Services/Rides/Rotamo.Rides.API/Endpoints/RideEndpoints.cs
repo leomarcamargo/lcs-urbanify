@@ -67,12 +67,13 @@ internal static class RideEndpoints
 
     private static async Task<Created<RideDto>> StartAsync(
         StartRideRequest request,
-        [FromHeader(Name = RiderIdHeader)] Guid? riderId,
+        [FromHeader(Name = RiderIdHeader)] string? riderId,
         IMediator mediator,
         CancellationToken cancellationToken)
     {
-        // A missing header becomes an empty id, which the validator refuses with a 400.
-        var command = new StartRideCommand(request.VehicleId, riderId ?? Guid.Empty);
+        // A missing or malformed header becomes an empty id, which the validator refuses with a 400.
+        var parsedRiderId = Guid.TryParse(riderId, out var parsed) ? parsed : Guid.Empty;
+        var command = new StartRideCommand(request.VehicleId, parsedRiderId);
         var ride = await mediator.Send(command, cancellationToken);
         return TypedResults.Created($"/rides/{ride.Id}", ride);
     }

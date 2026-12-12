@@ -1,3 +1,4 @@
+using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Domain.Entities;
 
 namespace Rotamo.Rides.Domain.Abstractions;
@@ -26,6 +27,14 @@ public interface IRideRepository
         Guid vehicleId,
         CancellationToken cancellationToken);
 
+    /// <summary>Checks whether a rider has an active ride, pending or in progress.</summary>
+    /// <param name="riderId">The rider identifier.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns><see langword="true"/> when a ride of the rider is active.</returns>
+    Task<bool> HasActiveRideForRiderAsync(
+        Guid riderId,
+        CancellationToken cancellationToken);
+
     /// <summary>Finds a ride by identifier.</summary>
     /// <param name="id">The identifier.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
@@ -38,6 +47,9 @@ public interface IRideRepository
     /// <param name="ride">The ride.</param>
     /// <param name="cancellationToken">Cancels the save.</param>
     /// <returns>A task that completes when the ride is stored.</returns>
+    /// <exception cref="BusinessException">
+    /// The vehicle or the rider already has an active ride. The tracked entities are cleared.
+    /// </exception>
     Task AddAsync(
         Ride ride,
         CancellationToken cancellationToken);
@@ -45,5 +57,8 @@ public interface IRideRepository
     /// <summary>Saves the changes made to loaded rides.</summary>
     /// <param name="cancellationToken">Cancels the save.</param>
     /// <returns>A task that completes when the changes are stored.</returns>
+    /// <exception cref="BusinessException">
+    /// Another request changed a ride at the same time. The tracked entities are cleared: load them again.
+    /// </exception>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
