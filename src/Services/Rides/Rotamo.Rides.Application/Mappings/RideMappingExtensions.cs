@@ -10,5 +10,14 @@ internal static class RideMappingExtensions
     /// <param name="ride">The ride.</param>
     /// <returns>The DTO.</returns>
     public static RideDto ToDto(this Ride ride) =>
-        new(ride.Id, ride.VehicleId, ride.StartedAt, ride.FinishedAt, ride.Status);
+        new(
+            ride.Id,
+            ride.VehicleId,
+            ride.RiderId,
+            ride.Status,
+            ride.StartedAt,
+            ride.FinishedAt,
+            ride.OdometerKm,
+            ride.EnergyPercent,
+            ride.FailureReason);
 }

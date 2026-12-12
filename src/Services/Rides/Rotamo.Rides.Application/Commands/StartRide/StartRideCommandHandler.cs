@@ -7,7 +7,6 @@ using Rotamo.Rides.Application.Enums;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
-using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Application.Commands.StartRide;
 
@@ -44,22 +43,23 @@ public sealed class StartRideCommandHandler(
         if (handle is null)
             throw new BusinessException("Another ride is being started for this vehicle. Try again later");
 
+        // A fast answer for the rider, before the call to Fleet. The unique index is the final guarantee.
+        var riderHasActiveRide = await rideRepository.HasActiveRideForRiderAsync(request.RiderId, cancellationToken);
+        if (riderHasActiveRide)
+            throw new BusinessException($"Rider '{request.RiderId}' already has a ride in progress");
+
         var vehicleStatus = await fleetClient.GetVehicleStatusAsync(vehicleId, cancellationToken);
         if (vehicleStatus != FleetVehicleStatus.Available)
             throw new BusinessException($"Vehicle '{vehicleId}' is not available. Current status: {vehicleStatus}");
 
-        // Fleet does not follow the rides yet, so Rides checks its own. Only the lock keeps another start from running
-        // between this check and the insert: the database does not enforce it yet.
-        if (await rideRepository.HasActiveRideAsync(vehicleId, cancellationToken))
+        // A fast answer for the vehicle. The unique index of the database is the final guarantee.
+        var vehicleHasActiveRide = await rideRepository.HasActiveRideAsync(vehicleId, cancellationToken);
+        if (vehicleHasActiveRide)
             throw new BusinessException($"Vehicle '{vehicleId}' already has a ride in progress");
 
-        var ride = new Ride
-        {
-            Id = Guid.CreateVersion7(),
-            VehicleId = vehicleId,
-            StartedAt = timeProvider.GetUtcNow(),
-            Status = RideStatus.Started,
-        };
+        // Pending to in progress is immediate until the vehicle is unlocked through events.
+        var ride = Ride.Request(vehicleId, request.RiderId);
+        ride.Start(timeProvider);
         await rideRepository.AddAsync(ride, cancellationToken);
 
         return ride.ToDto();

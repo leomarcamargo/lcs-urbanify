@@ -1,18 +1,20 @@
 using Mediator;
 using Rotamo.Domain.Core.Exceptions;
+using Rotamo.Rides.Application.Abstractions;
 using Rotamo.Rides.Application.Dtos;
 using Rotamo.Rides.Application.Mappings;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
-using Rotamo.Rides.Domain.Enums;
 
 namespace Rotamo.Rides.Application.Commands.FinishRide;
 
 /// <summary>Handles <see cref="FinishRideCommand"/>.</summary>
 /// <param name="rideRepository">The ride repository.</param>
+/// <param name="fleetClient">The Fleet service.</param>
 /// <param name="timeProvider">The clock.</param>
 public sealed class FinishRideCommandHandler(
     IRideRepository rideRepository,
+    IFleetClient fleetClient,
     TimeProvider timeProvider)
     : IRequestHandler<FinishRideCommand, RideDto>
 {
@@ -26,11 +28,12 @@ public sealed class FinishRideCommandHandler(
         var ride = await rideRepository.FindByIdAsync(request.Id, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Ride), request.Id);
 
-        if (ride.Status != RideStatus.Started)
-            throw new BusinessException("Ride is not in progress");
+        // Refuse an ended ride before calling Fleet: Fleet being down must not hide the 409.
+        ride.EnsureCanFinish();
 
-        ride.Status = RideStatus.Finished;
-        ride.FinishedAt = timeProvider.GetUtcNow();
+        var telemetry = await fleetClient.GetLatestTelemetryAsync(ride.VehicleId, cancellationToken);
+
+        ride.Finish(telemetry.OdometerKm, telemetry.EnergyPercent, timeProvider);
         await rideRepository.SaveChangesAsync(cancellationToken);
 
         return ride.ToDto();

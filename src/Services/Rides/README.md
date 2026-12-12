@@ -2,6 +2,11 @@
 
 Owns the life cycle of a ride: start, finish and cancel.
 
+A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` and `Failed`. Only `Pending` and
+`InProgress` rides are active. The database guarantees the single-active-ride rule: filtered unique indexes on
+`VehicleId` and on `RiderId` (`WHERE Status IN ('Pending', 'InProgress')`) reject a second active ride, and a
+`rowversion` rejects two requests that change the same ride. Both become a 409.
+
 ## Projects
 
 | Project | Content |
@@ -10,7 +15,7 @@ Owns the life cycle of a ride: start, finish and cancel.
 | `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, and the Fleet client contract |
 | `Rotamo.Rides.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the Fleet HTTP client |
-| `Rotamo.Rides.Tests` | Endpoint tests against SQL Server and Redis containers, with a fake Fleet |
+| `Rotamo.Rides.Tests` | State machine tests, database constraint tests and endpoint tests against SQL Server and Redis containers, with a fake Fleet |
 
 ## Endpoints
 
@@ -19,17 +24,18 @@ Owns the life cycle of a ride: start, finish and cancel.
 | `GET` | `/rides` | |
 | `GET` | `/rides/{id}` | 404 |
 | `GET` | `/rides/vehicle/{vehicleId}` | |
-| `POST` | `/rides` | 400 (no vehicle id), 404 (unknown vehicle), 409 (vehicle not available or with a ride in progress) |
-| `PATCH` | `/rides/{id}/finish` | 404, 409 (ride not in progress) |
-| `PATCH` | `/rides/{id}/cancel` | 404, 409 (ride not in progress) |
+| `POST` | `/rides` (header `X-Rider-Id`) | 400 (no vehicle id or rider id), 404 (unknown vehicle), 409 (vehicle not available, vehicle or rider with an active ride) |
+| `PATCH` | `/rides/{id}/finish` | 404, 409 (ride not in progress, or changed at the same time) |
+| `PATCH` | `/rides/{id}/cancel` | 404, 409 (ride not active, or changed at the same time) |
 
 Errors are returned as ProblemDetails; a 400 from validation lists the errors by field.
 
 ## Dependencies
 
-- **Fleet** (HTTP): reads the vehicle status. Rides does not change it until
+- **Fleet** (HTTP): reads the vehicle status, and the latest telemetry that finish records on the ride. Rides does not change it until
   [#18](https://github.com/leomarcamargo/rotamo/issues/18) reserves and releases vehicles.
-- **Redis**: the `rides:lock:vehicle:{id}` lock serializes concurrent starts on one vehicle.
+- **Redis**: the `rides:lock:vehicle:{id}` lock serializes concurrent starts on one vehicle. It only serializes: the
+  database holds the rule when the lock is missing.
 
 ## Database
 

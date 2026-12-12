@@ -1,6 +1,7 @@
 @host = http://localhost:5103
 @rideId = 00000000-0000-0000-0000-000000000000
 @vehicleId = 00000000-0000-0000-0000-000000000000
+@riderId = 00000000-0000-0000-0000-000000000000
 
 ### List rides
 GET {{host}}/rides
@@ -17,6 +18,7 @@ Accept: application/json
 ### Start a ride
 POST {{host}}/rides
 Content-Type: application/json
+X-Rider-Id: {{riderId}}
 
 {
   "vehicleId": "{{vehicleId}}"

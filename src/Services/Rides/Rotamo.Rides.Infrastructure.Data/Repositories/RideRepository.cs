@@ -1,7 +1,10 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Rotamo.Domain.Core.Exceptions;
 using Rotamo.Rides.Domain.Abstractions;
 using Rotamo.Rides.Domain.Entities;
 using Rotamo.Rides.Domain.Enums;
+using Rotamo.Rides.Infrastructure.Data.Configurations;
 using Rotamo.Rides.Infrastructure.Data.Contexts;
 
 namespace Rotamo.Rides.Infrastructure.Data.Repositories;
@@ -10,11 +13,15 @@ namespace Rotamo.Rides.Infrastructure.Data.Repositories;
 /// <param name="ridesDbContext">The database context.</param>
 internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepository
 {
+    // SQL Server error numbers of a duplicate in a unique index and in a unique or primary key constraint.
+    private const int DuplicateIndexKey = 2601;
+    private const int DuplicateConstraintKey = 2627;
+
     /// <inheritdoc />
     public async Task<IReadOnlyList<Ride>> GetAllAsync(CancellationToken cancellationToken) =>
         await ridesDbContext.Rides
             .AsNoTracking()
-            .OrderByDescending(ride => ride.StartedAt)
+            .OrderByDescending(ride => ride.CreatedAt)
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
@@ -24,7 +31,7 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
         await ridesDbContext.Rides
             .AsNoTracking()
             .Where(ride => ride.VehicleId == vehicleId)
-            .OrderByDescending(ride => ride.StartedAt)
+            .OrderByDescending(ride => ride.CreatedAt)
             .ToListAsync(cancellationToken);
 
     /// <inheritdoc />
@@ -32,7 +39,8 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
         Guid vehicleId,
         CancellationToken cancellationToken) =>
         ridesDbContext.Rides.AnyAsync(
-            ride => ride.VehicleId == vehicleId && ride.Status == RideStatus.Started,
+            ride => ride.VehicleId == vehicleId &&
+                (ride.Status == RideStatus.Pending || ride.Status == RideStatus.InProgress),
             cancellationToken);
 
     /// <inheritdoc />
@@ -47,9 +55,53 @@ internal sealed class RideRepository(RidesDbContext ridesDbContext) : IRideRepos
         CancellationToken cancellationToken)
     {
         ridesDbContext.Rides.Add(ride);
-        await ridesDbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => ridesDbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ridesDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            ridesDbContext.ChangeTracker.Clear();
+            throw new BusinessException("The ride was changed by another request. Try again");
+        }
+        catch (DbUpdateException exception)
+        {
+            var message = ActiveRideMessage(exception);
+            if (message is null)
+                throw;
+
+            ridesDbContext.ChangeTracker.Clear();
+            throw new BusinessException(message);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<bool> HasActiveRideForRiderAsync(
+        Guid riderId,
+        CancellationToken cancellationToken) =>
+        ridesDbContext.Rides.AnyAsync(
+            ride => ride.RiderId == riderId &&
+                (ride.Status == RideStatus.Pending || ride.Status == RideStatus.InProgress),
+            cancellationToken);
+
+    // Only the two active-ride indexes count; any other duplicate key is not this rule and propagates.
+    private static string? ActiveRideMessage(DbUpdateException exception)
+    {
+        if (exception.InnerException is not SqlException { Number: DuplicateIndexKey or DuplicateConstraintKey } sqlException)
+            return null;
+
+        if (sqlException.Message.Contains(RideConfiguration.ActiveRiderIndexName, StringComparison.Ordinal))
+            return "The rider already has a ride in progress";
+
+        if (sqlException.Message.Contains(RideConfiguration.ActiveVehicleIndexName, StringComparison.Ordinal))
+            return "The vehicle already has a ride in progress";
+
+        return null;
+    }
 }
