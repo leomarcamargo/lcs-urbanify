@@ -34,8 +34,6 @@
     <Project Path="src/Services/Rides/Rotamo.Rides.Infrastructure.Data/Rotamo.Rides.Infrastructure.Data.csproj" />
     <Project Path="tests/Services/Rides/Rotamo.Rides.UnitTests/Rotamo.Rides.UnitTests.csproj" />
     <Project Path="tests/Services/Rides/Rotamo.Rides.IntegrationTests/Rotamo.Rides.IntegrationTests.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
     <Project Path="tests/Services/Rides/Rotamo.Rides.TestSupport/Rotamo.Rides.TestSupport.csproj" />
   </Folder>
 </Solution>

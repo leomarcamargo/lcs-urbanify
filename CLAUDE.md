@@ -7,12 +7,17 @@ Rules in `.claude/rules/` load when a matching file is read or edited:
 - `code-organization.md`: any `.cs` file.
 - `dependencies.md`: `.csproj` files and `Directory.Packages.props`.
 - `persistence.md`: persistence projects.
+- `domain.md`: Domain projects.
+- `api.md`: API projects.
+- `concurrency.md`: the Rides service and the Redis building block.
+- `testing.md`: everything under `tests/`.
 
 Skills in `.claude/skills/`:
 
 - `verify`: run before presenting a change as done.
 - `add-migration`: any change to an EF Core model.
 - `new-service`: add a microservice.
+- `new-endpoint`: add or change a route with its use case, validator, `.http` entry and tests.
 - `write-adr`: record an architecture decision.
 
 Agents in `.claude/agents/`:
