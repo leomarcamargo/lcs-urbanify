@@ -15,7 +15,7 @@ A `Ride` is a state machine: `Pending`, `InProgress`, `Finished`, `Cancelled` an
 | `Rotamo.Rides.Application` | CQRS with Mediator: `Commands` and `Queries`, with FluentValidation validators, the services that release vehicles and locks, and `Clients/Fleet`, the interface and the HTTP client of the Fleet API |
 | `Rotamo.Rides.Infrastructure.Data` | EF Core context, mappings, repository and migrations |
 | `Rotamo.Rides.API` | HTTP endpoints, on port 5103, and the composition in `Program.cs` |
-| `Rotamo.Rides.Tests` | State machine tests, database constraint tests and endpoint tests against SQL Server and Redis containers, with a fake Fleet |
+| `Rotamo.Rides.Tests` | State machine tests, database constraint tests and endpoint tests and concurrency tests (parallel starts, with and without Redis) against SQL Server and Redis containers, with a fake Fleet |
 
 ## Endpoints
 
@@ -45,6 +45,8 @@ Errors are returned as ProblemDetails; a 400 from validation lists the errors by
   timeout (`RideLocks:AcquireTimeout`, 500 ms by default). A start that cannot get a lock answers 409, and a start that
   loses a lock midway is cancelled with 409. The locks only serialize: the database holds the rule when a lock is
   missing ([ADR 0012](../../../docs/adr/0012-single-active-ride-with-database-constraints-and-redis-lock.md)).
+  When Redis itself fails, the start goes on without locks and logs a warning, and the database alone keeps the rule
+  ([ADR 0016](../../../docs/adr/0016-start-rides-without-locks-when-redis-fails.md)).
 
 ## Database
 

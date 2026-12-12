@@ -9,13 +9,15 @@ namespace Rotamo.Rides.Tests.Fakes;
 /// <param name="handles">Where the handles given out are kept.</param>
 /// <param name="loseOnAcquire">Whether the handle given out already reports its lock as lost.</param>
 /// <param name="throwOnRelease">Whether the handle given out fails when it is released.</param>
+/// <param name="failOnAcquire">Whether the lock store fails when the lock is asked for, as a Redis outage does.</param>
 public sealed class FakeDistributedLock(
     string name,
     bool isHeldByOther,
     List<string> events,
     List<FakeLockHandle> handles,
     bool loseOnAcquire,
-    bool throwOnRelease) : IDistributedLock
+    bool throwOnRelease,
+    bool failOnAcquire) : IDistributedLock
 {
     public string Name => name;
 
@@ -24,6 +26,9 @@ public sealed class FakeDistributedLock(
         CancellationToken cancellationToken = default)
     {
         events.Add($"try {name}");
+        if (failOnAcquire)
+            throw new InvalidOperationException("The lock store is down");
+
         if (isHeldByOther)
             return null;
 

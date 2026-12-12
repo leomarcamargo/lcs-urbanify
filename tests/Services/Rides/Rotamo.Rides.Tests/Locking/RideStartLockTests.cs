@@ -20,7 +20,8 @@ public sealed class RideStartLockTests
         _rideStartLock = new RideStartLock(
             _fakeDistributedLockProvider,
             Microsoft.Extensions.Options.Options.Create(new RideLockOptions()),
-            new LockReleaseService(NullLogger<LockReleaseService>.Instance));
+            new LockReleaseService(NullLogger<LockReleaseService>.Instance),
+            NullLogger<RideStartLock>.Instance);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -139,5 +140,45 @@ public sealed class RideStartLockTests
             async () => await _rideStartLock.AcquireAsync(_vehicleId, _riderId, Cancellation));
 
         exception.Message.ShouldContain(_riderId.ToString());
+    }
+
+    [Fact]
+    public async Task AcquireAsync_WhenTheLockStoreFailsOnTheVehicleLock_ShouldReturnALeaseWithoutLocks()
+    {
+        _fakeDistributedLockProvider.FailOn(RideStartLock.VehicleLockName(_vehicleId));
+
+        await using var rideStartLease = await _rideStartLock.AcquireAsync(_vehicleId, _riderId, Cancellation);
+
+        rideStartLease.IsWithoutLocks.ShouldBeTrue();
+        rideStartLease.IsLockLost.ShouldBeFalse();
+        rideStartLease.Token.IsCancellationRequested.ShouldBeFalse();
+        _fakeDistributedLockProvider.Events.ShouldBe([$"try {RideStartLock.VehicleLockName(_vehicleId)}"]);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_WhenTheLockStoreFailsOnTheRiderLock_ShouldReleaseTheVehicleAndReturnALeaseWithoutLocks()
+    {
+        _fakeDistributedLockProvider.FailOn(RideStartLock.RiderLockName(_riderId));
+
+        await using var rideStartLease = await _rideStartLock.AcquireAsync(_vehicleId, _riderId, Cancellation);
+
+        rideStartLease.IsWithoutLocks.ShouldBeTrue();
+        _fakeDistributedLockProvider.Events.ShouldBe(
+        [
+            $"try {RideStartLock.VehicleLockName(_vehicleId)}",
+            $"try {RideStartLock.RiderLockName(_riderId)}",
+            $"release {RideStartLock.VehicleLockName(_vehicleId)}",
+        ]);
+    }
+
+    [Fact]
+    public async Task AcquireAsync_WhenTheCallerIsCancelledAndTheStoreFails_ShouldNotRunWithoutLocks()
+    {
+        _fakeDistributedLockProvider.FailOn(RideStartLock.VehicleLockName(_vehicleId));
+        using var callerSource = new CancellationTokenSource();
+        await callerSource.CancelAsync();
+
+        await Should.ThrowAsync<InvalidOperationException>(
+            async () => await _rideStartLock.AcquireAsync(_vehicleId, _riderId, callerSource.Token));
     }
 }

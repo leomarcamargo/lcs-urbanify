@@ -23,7 +23,8 @@ public sealed class StartRideCommandHandlerTests
         var rideStartLock = new RideStartLock(
             new FakeDistributedLockProvider(),
             Microsoft.Extensions.Options.Options.Create(new RideLockOptions()),
-            new LockReleaseService(NullLogger<LockReleaseService>.Instance));
+            new LockReleaseService(NullLogger<LockReleaseService>.Instance),
+            NullLogger<RideStartLock>.Instance);
 
         _startRideCommandHandler = new StartRideCommandHandler(
             _fakeRideRepository,

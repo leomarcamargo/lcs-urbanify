@@ -6,6 +6,7 @@ namespace Rotamo.Rides.Tests.Fakes;
 public sealed class FakeDistributedLockProvider : IDistributedLockProvider
 {
     private readonly HashSet<string> _heldByOthers = [];
+    private readonly HashSet<string> _failing = [];
 
     /// <summary>Gets what happened, in order: <c>try name</c> and <c>release name</c>.</summary>
     public List<string> Events { get; } = [];
@@ -23,6 +24,10 @@ public sealed class FakeDistributedLockProvider : IDistributedLockProvider
     /// <param name="name">The name of the lock.</param>
     public void HoldByOther(string name) => _heldByOthers.Add(name);
 
+    /// <summary>Makes the store fail when this lock is asked for.</summary>
+    /// <param name="name">The name of the lock.</param>
+    public void FailOn(string name) => _failing.Add(name);
+
     public IDistributedLock CreateLock(string name) =>
-        new FakeDistributedLock(name, _heldByOthers.Contains(name), Events, Handles, LoseOnAcquire, ThrowOnRelease);
+        new FakeDistributedLock(name, _heldByOthers.Contains(name), Events, Handles, LoseOnAcquire, ThrowOnRelease, _failing.Contains(name));
 }

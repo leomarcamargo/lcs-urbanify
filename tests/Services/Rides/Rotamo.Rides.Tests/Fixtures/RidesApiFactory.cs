@@ -28,6 +28,10 @@ public sealed class RidesApiFactory : WebApplicationFactory<Program>, IAsyncLife
         await scope.ServiceProvider.GetRequiredService<RidesDbContext>().Database.MigrateAsync();
     }
 
+    /// <summary>Stops the Redis container, as an outage would. It is not started again.</summary>
+    /// <returns>A task that completes when Redis is down.</returns>
+    public Task StopRedisAsync() => _redisContainer.StopAsync();
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();

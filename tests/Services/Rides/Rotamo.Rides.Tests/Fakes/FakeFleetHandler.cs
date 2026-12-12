@@ -10,6 +10,8 @@ public sealed class FakeFleetHandler : HttpMessageHandler
     private readonly ConcurrentDictionary<Guid, string> _statuses = new();
     private readonly ConcurrentDictionary<Guid, Guid> _holders = new();
     private readonly ConcurrentQueue<(Guid VehicleId, Guid RideId)> _releases = new();
+    private readonly Lock _reservationGate = new();
+    private int _reservationsCreated;
 
     /// <summary>Gets or sets what runs when Fleet receives a request, to make something happen mid-flight.</summary>
     public Action? OnRequest { get; set; }
@@ -19,6 +21,9 @@ public sealed class FakeFleetHandler : HttpMessageHandler
 
     /// <summary>Gets or sets a value indicating whether releases fail with a server error.</summary>
     public bool FailReleases { get; set; }
+
+    /// <summary>Gets how many reservations Fleet created; a repeated key does not create another.</summary>
+    public int ReservationsCreated => Volatile.Read(ref _reservationsCreated);
 
     /// <summary>Gets the releases received, in order.</summary>
     public IReadOnlyCollection<(Guid VehicleId, Guid RideId)> Releases => _releases;
@@ -86,15 +91,21 @@ public sealed class FakeFleetHandler : HttpMessageHandler
         {
             OnReservation?.Invoke(vehicleId);
             var rideId = Guid.Parse(request.Headers.GetValues("Idempotency-Key").Single());
-            if (_holders.TryGetValue(vehicleId, out var holder) && holder == rideId)
+
+            // The real reservation is one conditional update, so the check and the change are atomic here too.
+            lock (_reservationGate)
+            {
+                if (_holders.TryGetValue(vehicleId, out var holder) && holder == rideId)
+                    return Respond(HttpStatusCode.Created);
+
+                if (_statuses[vehicleId] != "Available")
+                    return Respond(HttpStatusCode.Conflict, new { detail = $"Vehicle '{vehicleId}' is not available" });
+
+                _statuses[vehicleId] = "Reserved";
+                _holders[vehicleId] = rideId;
+                _reservationsCreated++;
                 return Respond(HttpStatusCode.Created);
-
-            if (_statuses[vehicleId] != "Available")
-                return Respond(HttpStatusCode.Conflict, new { detail = $"Vehicle '{vehicleId}' is not available" });
-
-            _statuses[vehicleId] = "Reserved";
-            _holders[vehicleId] = rideId;
-            return Respond(HttpStatusCode.Created);
+            }
         }
 
         var heldRideId = Guid.Parse(segments[5]);
